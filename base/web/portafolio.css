@@ -32,6 +32,12 @@ section[id]{scroll-margin-top:84px}
 @media(min-width:700px){.tiempo>li{grid-template-columns:11rem minmax(0,1fr)}}
 @media(min-width:900px){.caso{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}.apertura.con-foto>.contenedor{grid-template-columns:minmax(0,1fr) minmax(220px,340px)}}
 
+/* Servicios: qué hace a un lado, qué recibe al otro */
+.servicios{display:grid;gap:0;container-type:inline-size}.servicio{display:grid;grid-template-columns:minmax(0,1fr);gap:calc(var(--hueco)*.9) calc(var(--hueco)*2.5);padding-block:calc(var(--hueco)*1.4);border-top:var(--grosor) solid var(--borde);max-width:none}
+.servicio:first-child{border-top:0;padding-top:0}.servicio p{max-width:56ch}.servicio-lado{display:grid;gap:14px;align-content:start}.recibes .puntos{color:var(--texto)}.prueba{color:var(--texto-2);font-size:.95rem}
+@container (min-width:640px){.servicio:not(.servicio--breve){grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.p-servicios .servicio h3{font-size:clamp(1.5rem,2.6vw,2.2rem)}.p-servicios .recibes{background:var(--superficie);color:var(--texto);border:var(--grosor) solid var(--borde);border-radius:min(var(--radio),16px);padding:20px 22px}
+
 /* ficha: identidad fija a la izquierda */
 .bloque{padding-block:calc(var(--aire)*.4)}.bloque .cabecera-seccion{margin-bottom:var(--hueco)}.bloque h2{font-size:clamp(1.35rem,2vw,1.7rem)}
 .renglones{display:grid;gap:calc(var(--hueco)*1.4)}.renglon{display:grid;gap:6px;max-width:66ch}

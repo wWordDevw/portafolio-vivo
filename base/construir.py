@@ -4,14 +4,14 @@
   python3 construir.py imagen   crea img/compartir.png (usa Chrome o Chromium) y genera el sitio"""
 import html, json, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 
 PLANTILLAS = {
-    'ficha': ['experiencia', 'proyectos', 'ia', 'skills', 'habilidades', 'educacion', 'cursos', 'idiomas', 'notas'],
+    'ficha': ['experiencia', 'proyectos', 'servicios', 'ia', 'skills', 'habilidades', 'educacion', 'cursos', 'idiomas', 'notas'],
     'servicios': ['servicios', 'proyectos', 'ia', 'experiencia', 'skills', 'habilidades', 'cursos', 'educacion', 'idiomas', 'notas', 'contacto'],
-    'casos': ['proyectos', 'ia', 'skills', 'experiencia', 'habilidades', 'cursos', 'educacion', 'idiomas', 'notas', 'contacto'],
-    'taller': ['skills', 'proyectos', 'ia', 'experiencia', 'habilidades', 'cursos', 'educacion', 'idiomas', 'notas', 'contacto'],
-    'una-hoja': ['proyectos', 'ia', 'skills', 'experiencia', 'habilidades', 'educacion', 'cursos', 'idiomas', 'notas'],
+    'casos': ['proyectos', 'servicios', 'ia', 'skills', 'experiencia', 'habilidades', 'cursos', 'educacion', 'idiomas', 'notas', 'contacto'],
+    'taller': ['skills', 'proyectos', 'servicios', 'ia', 'experiencia', 'habilidades', 'cursos', 'educacion', 'idiomas', 'notas', 'contacto'],
+    'una-hoja': ['proyectos', 'servicios', 'ia', 'skills', 'experiencia', 'habilidades', 'educacion', 'cursos', 'idiomas', 'notas'],
     'hilo': ['proyectos', 'ia', 'skills', 'servicios', 'experiencia', 'habilidades', 'educacion', 'cursos', 'idiomas', 'notas', 'contacto'],
     'galeria': ['proyectos', 'ia', 'skills', 'servicios', 'experiencia', 'habilidades', 'educacion', 'cursos', 'idiomas', 'notas', 'contacto'],
     'plano': ['proyectos', 'ia', 'skills', 'servicios', 'experiencia', 'habilidades', 'educacion', 'cursos', 'idiomas', 'notas', 'contacto'],
@@ -25,12 +25,12 @@ PALABRAS = {
                servicios='En qué puedo ayudarte', contacto='Contacto', nav_ia='IA', nav_skills='Skills', nav_servicios='Servicios', decidi='Decidí', delegue='Delegué en la IA', comprobe='Comprobé',
                problema='El problema', papel='Mi papel', resultado='El resultado', escribir='Escríbeme', cv='Ver mi CV', ver='Ver el proyecto', leer='Leer cómo lo hice', detalles='Más detalles', copiar='Copiar', copiado='Copiado',
                uso='Lo usé en', volver='Todos los proyectos', saltar='Ir al contenido', menu='Menú', cerrar='Cerrar', principal='Principal', actual='Actualidad', pide='Pídelo así', codigo='Ver el código',
-               hablemos='¿Trabajamos juntos?', no_esta='Esta página no existe', inicio='Ir al inicio', instalar='Instalar', idioma='Idioma', con_ia='Qué hice yo y qué hizo la IA', hecho='Hecho con', foto='Foto de'),
+               hablemos='¿Trabajamos juntos?', no_esta='Esta página no existe', inicio='Ir al inicio', instalar='Instalar', idioma='Idioma', con_ia='Qué hice yo y qué hizo la IA', hecho='Hecho con', foto='Foto de', para='Para', recibes='Qué recibes', ya_lo_hice='Ya lo hice en', preguntar='Preguntar por esto'),
     'en': dict(experiencia='Experience', proyectos='Projects', ia='How I work with AI', skills='Skills and tools', cursos='Courses', notas='Writing', habilidades='Skill set', educacion='Education', idiomas='Languages', lugar='Place', rol='Role', ahora='Now',
                servicios='How I can help', contacto='Contact', nav_ia='AI', nav_skills='Skills', nav_servicios='Services', decidi='I decided', delegue='I delegated to AI', comprobe='I checked',
                problema='The problem', papel='My role', resultado='The result', escribir='Email me', cv='See my résumé', ver='View the project', leer='Read how I built it', detalles='More details', copiar='Copy', copiado='Copied',
                uso='I used it in', volver='All projects', saltar='Skip to content', menu='Menu', cerrar='Close', principal='Main', actual='Present', pide='Ask for it like this', codigo='View the code',
-               hablemos='Shall we work together?', no_esta='This page does not exist', inicio='Go home', instalar='Install', idioma='Language', con_ia='What I did and what AI did', hecho='Built with', foto='Photo of'),
+               hablemos='Shall we work together?', no_esta='This page does not exist', inicio='Go home', instalar='Install', idioma='Language', con_ia='What I did and what AI did', hecho='Built with', foto='Photo of', para='For', recibes='What you get', ya_lo_hice='I did it in', preguntar='Ask about this'),
 }
 
 
@@ -81,6 +81,9 @@ class Sitio:
         for c in self.d.get('cursos') or []:
             if c.get('proyecto') and c['proyecto'] not in ids:
                 raise ErrorDeContenido(f'El curso {self.t(c.get("nombre", ""), self.idiomas[0])!r} apunta al proyecto {c["proyecto"]!r}, que no existe')
+        for c in self.d.get('servicios') or []:
+            if c.get('proyecto') and c['proyecto'] not in ids:
+                raise ErrorDeContenido(f'El servicio {self.t(c.get("nombre", ""), self.idiomas[0])!r} apunta al proyecto {c["proyecto"]!r}, que no existe')
         # sitio.bloques elige qué se enseña y en qué orden. Lo demás sigue en contenido.json, pero no llega a ninguna página
         elegidos = s.get('bloques')
         self.orden = [k for k in PLANTILLAS[self.plantilla] if k != 'servicios' or self.d.get('servicios')]
@@ -244,9 +247,30 @@ class Sitio:
             c += f'<li><p class="curso">{n}</p><p class="texto-2">{", ".join(z for z in (self.x(k.get("entidad")), self.x(k.get("fecha"))) if z)}</p>{uso}</li>'
         return self.cabecera('cursos') + f'<ul class="cursos">{c}</ul>' if c else ''
 
+    # Servicios: qué hace, para quién, qué recibe y dónde se hizo ya. Solo el nombre es obligatorio
+    def servicio(self, k):
+        """Las piezas de un servicio, para que cada plantilla las coloque a su manera."""
+        t = f'<p>{self.x(k["texto"])}</p>' if self.t(k.get('texto')) else ''
+        t += f'<p class="texto-2"><strong>{e(self.w("para"))}:</strong> {self.x(k["para"])}</p>' if self.t(k.get('para')) else ''
+        p, prueba = next((x for x in self.proyectos if x['id'] == k.get('proyecto')), None), self.x(k.get('prueba'))
+        if p:
+            q = self.x(p['nombre'])
+            q = f'<a href="{self.r}{self.base}proyectos/{p["id"]}.html">{q}</a>' if self.tiene_pagina(p) else q
+            prueba += f'{" " if prueba else ""}{e(self.w("ya_lo_hice"))} {q}.'
+        nombre = self.t(k['nombre'])
+        pedir = f'<p class="enlaces"><a href="{self.href("mailto:" + self.p["correo"] + "?subject=" + quote(str(nombre)))}">{e(self.w("preguntar"))}<span class="oculto">: {e(nombre)}</span></a></p>' if self.p.get('correo') else ''
+        return dict(nombre=self.x(k['nombre']), texto=t, recibes=[self.x(i) for i in k.get('recibes') or [] if self.t(i)], prueba=f'<p class="prueba">{prueba}</p>' if prueba else '', pedir=pedir)
+
+    def recibes(self, v):
+        return f'<div class="recibes"><p class="curso">{e(self.w("recibes"))}</p><ul class="puntos">{"".join(f"<li>{i}</li>" for i in v["recibes"])}</ul></div>' if v['recibes'] else ''
+
     def b_servicios(self):
-        c = ''.join(f'<li><h3>{self.x(k["nombre"])}</h3><p class="texto-2">{self.x(k.get("texto"))}</p></li>' for k in self.lista('servicios'))
-        return self.cabecera('servicios') + f'<ul class="flujo">{c}</ul>' if c else ''
+        c = ''
+        for k in self.lista('servicios'):
+            v = self.servicio(k)
+            lado = self.recibes(v) + v['prueba']
+            c += f'<li class="servicio{"" if lado else " servicio--breve"}"><div class="pila pila--junta"><h3>{v["nombre"]}</h3>{v["texto"]}{v["pedir"]}</div>{f"<div class=servicio-lado>{lado}</div>" if lado else ""}</li>'
+        return self.cabecera('servicios') + f'<ul class="servicios">{c}</ul>' if c else ''
 
     def b_notas(self):
         c = ''.join(f'<li><p class="curso"><a href="{self.href(k["enlace"])}">{self.x(k["titulo"])}</a></p><p class="texto-2">{self.x(k.get("fecha"))}</p></li>' for k in self.lista('notas'))
@@ -314,6 +338,7 @@ class Sitio:
              'sameAs': [u['url'] for u in p.get('enlaces') or [] if str(u['url']).startswith('http')], 'knowsAbout': sorted({str(self.t(z)) for q in self.proyectos for z in q.get('tecnologias') or []} | {str(self.t(z)) for q in self.lista('habilidades') for z in q.get('lista') or []})}
         if p.get('foto') and self.url and not p['foto']['src'].startswith('http'):
             x['image'] = f'{self.url}/{p["foto"]["src"]}'
+        x['makesOffer'] = [{'@type': 'Offer', 'itemOffered': {k: v for k, v in {'@type': 'Service', 'name': self.t(q['nombre']), 'description': self.t(q.get('texto'))}.items() if v}} for q in self.lista('servicios')]
         return {k: v for k, v in x.items() if v}
 
     def portada(self):
@@ -381,7 +406,9 @@ class Sitio:
         o += [f'# {self.t(p["nombre"])}', '', '> ' + '. '.join(str(x) for x in (self.t(p.get('rol')), self.t(p.get('resumen'))) if x), '']
         if self.t(p.get('disponible')):
             o += [str(self.t(p['disponible'])), '']
-        for k, fn in (('proyectos', lambda x: f'- {self.t(x["nombre"])}: {self.t(x.get("resumen"))}'), ('skills', lambda x: f'- {self.t(x["nombre"])}: {self.t(x.get("que_hace"))} {x.get("enlace", "")}'),
+        for k, fn in (('proyectos', lambda x: f'- {self.t(x["nombre"])}: {self.t(x.get("resumen"))}'),
+                      ('servicios', lambda x: f'- {self.t(x["nombre"])}: {self.t(x.get("texto"))} ' + '; '.join(str(self.t(i)) for i in x.get('recibes') or [])),
+                      ('skills', lambda x: f'- {self.t(x["nombre"])}: {self.t(x.get("que_hace"))} {x.get("enlace", "")}'),
                       ('experiencia', lambda x: f'- {self.t(x["puesto"])}, {self.t(x.get("empresa"))} ({html.unescape(self.cuando(x))})'),
                       ('habilidades', lambda x: f'- {self.t(x.get("grupo"))}: {", ".join(str(self.t(i)) for i in x.get("lista") or [])}'),
                       ('educacion', lambda x: f'- {self.t(x["titulo"])}, {self.t(x.get("entidad"))}'), ('idiomas', lambda x: f'- {self.t(x["idioma"])}: {self.t(x.get("nivel"))}'),

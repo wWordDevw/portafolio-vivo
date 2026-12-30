@@ -14,7 +14,7 @@ Es el único archivo que se edita. Lo que quede vacío no aparece en la web. Tod
 | `educacion` | `titulo`, `entidad`, `desde`, `hasta`, `texto` |
 | `idiomas` | `idioma`, `nivel` |
 | `cursos` | `nombre`, `entidad`, `fecha`, `enlace`, `proyecto` (id del proyecto donde lo usó) |
-| `servicios` | `nombre`, `texto` |
+| `servicios` | `nombre`, `texto` (qué problema resuelve), `para` (a quién le sirve), `recibes` (lista de lo que se lleva), `prueba` (un hecho comprobable), `proyecto` (id donde ya lo hizo). Solo `nombre` es obligatorio. Con `persona.correo`, cada uno lleva un enlace para preguntar |
 | `notas` | `titulo`, `enlace`, `fecha` |
 
 ## Elegir bloques

@@ -44,8 +44,8 @@
     {"nombre": {"es": "Bases de datos avanzadas", "en": "Advanced databases"}, "entidad": "Academia Ejemplo", "fecha": "2025"}
   ],
   "servicios": [
-    {"nombre": {"es": "Servicios nuevos", "en": "New services"}, "texto": {"es": "Del modelo de datos a producción.", "en": "From data model to production."}},
-    {"nombre": {"es": "Rescate de código", "en": "Code rescue"}, "texto": {"es": "Pruebas y orden para un proyecto que da miedo tocar.", "en": "Tests and order for a project nobody dares touch."}},
+    {"nombre": {"es": "Servicios nuevos", "en": "New services"}, "texto": {"es": "Construyo la parte que guarda y reparte los datos, del modelo a producción.", "en": "I build the part that stores and serves the data, from the model to production."}, "para": {"es": "equipos pequeños sin backend propio", "en": "small teams without a backend developer"}, "recibes": [{"es": "API documentada", "en": "Documented API"}, {"es": "Pruebas automáticas", "en": "Automated tests"}, {"es": "Guía para ponerla en marcha", "en": "Guide to run it"}], "proyecto": "rutas-reparto"},
+    {"nombre": {"es": "Rescate de código", "en": "Code rescue"}, "texto": {"es": "Pruebas y orden para un proyecto que da miedo tocar.", "en": "Tests and order for a project nobody dares touch."}, "recibes": [{"es": "Lista de riesgos, de mayor a menor", "en": "List of risks, highest first"}, {"es": "Pruebas en lo que no puede fallar", "en": "Tests where failure is not an option"}]},
     {"nombre": {"es": "Integrar IA", "en": "Adding AI"}, "texto": {"es": "Con límites claros y un plan para cuando falle.", "en": "With clear limits and a plan for when it fails."}}
   ],
   "notas": [{"titulo": {"es": "Por qué mis rutas no las calcula la IA", "en": "Why AI does not compute my routes"}, "enlace": "https://ejemplo.dev/notas/rutas", "fecha": {"es": "Mayo de 2026", "en": "May 2026"}}]

@@ -24,6 +24,14 @@ Se lo pides a Claude con tus palabras. No hay comandos que aprender.
 4. **Te enseña dos o tres diseños** con tus textos para que elijas.
 5. **Lo monta y lo revisa.** Se publica cuando tú digas.
 
+### Ofrecer tus servicios
+
+> Quiero conseguir clientes. ¿Qué servicios podría ofrecer con mi experiencia?
+
+Busca en tu hoja de vida lo que ya sabes hacer y te propone una lista. Cada servicio cuenta **qué problema resuelve, qué recibe el cliente y dónde ya lo hiciste**, con un enlace para preguntarte. Se ve en las ocho plantillas y es opcional.
+
+![El bloque de servicios en las plantillas servicios y plano](docs/img/servicios.webp)
+
 ### Mantener el que ya tienes
 
 Sirve con cualquier tecnología. Abre Claude Code en la carpeta de tu portafolio y dile:

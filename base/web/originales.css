@@ -45,8 +45,8 @@
 @media(min-width:900px){.cartel-pie{grid-template-columns:minmax(0,1fr) minmax(0,auto)}}
 .va .galeria{padding-top:0}.va .galeria-fija{position:sticky;top:0;height:100vh;overflow:clip;padding-top:var(--barra)}.va .pista{display:flex;width:max-content;height:100%;will-change:transform}
 .va .cartel{min-height:0;height:100%;flex:none}.va .cartel--inicio{width:88vw}.va .cartel--obra{width:82vw}.va .cartel--texto{width:auto;min-width:46vw;max-width:none;border-left:var(--grosor) solid var(--borde)}.va .cartel--inicio h1,.va .cartel--obra h2{font-size:clamp(3rem,min(calc(70vw / (var(--letras) * .64)),calc(52vh / var(--lineas))),24rem)}
-.va .cartel--texto .tiempo,.va .cartel--texto .cursos,.va .cartel--texto .flujo,.va .cartel--texto .rejilla,.va .cartel--texto .decisiones{display:flex;gap:56px;align-items:flex-start}
-.va .cartel--texto .tiempo>li,.va .cartel--texto .flujo>li,.va .cartel--texto .rejilla>*{display:grid;align-content:start;grid-template-columns:minmax(0,1fr);width:360px;flex:none;border-top:3px solid var(--texto);padding-top:18px;gap:12px}.va .cartel--texto .cursos>li,.va .cartel--texto .decisiones>div{width:270px;flex:none;border-top:3px solid var(--texto);padding-top:18px;display:block}.va .cartel--texto .consulta{container-type:normal}
+.va .cartel--texto .servicios,.va .cartel--texto .tiempo,.va .cartel--texto .cursos,.va .cartel--texto .flujo,.va .cartel--texto .rejilla,.va .cartel--texto .decisiones{display:flex;gap:56px;align-items:flex-start}
+.va .cartel--texto .servicios>li,.va .cartel--texto .tiempo>li,.va .cartel--texto .flujo>li,.va .cartel--texto .rejilla>*{display:grid;align-content:start;grid-template-columns:minmax(0,1fr);width:360px;flex:none;border-top:3px solid var(--texto);padding-top:18px;gap:12px}.va .cartel--texto .cursos>li,.va .cartel--texto .decisiones>div{width:270px;flex:none;border-top:3px solid var(--texto);padding-top:18px;display:block}.va .cartel--texto .consulta{container-type:normal}
 .va .cartel--texto .cuando{font-family:var(--letra-titulo);font-weight:var(--peso-titulo);font-size:2.1rem;line-height:1;letter-spacing:-.04em;color:var(--texto)}.va .cartel--texto .rejilla>*{border-width:3px 0 0;padding-inline:0;background:none;box-shadow:none;border-radius:0}
 
 /* ---------- El plano ---------- */
@@ -68,3 +68,4 @@
 @media(min-width:960px){.portada-datos{grid-template-columns:minmax(0,1fr) minmax(0,460px)}.portada-datos>:last-child{justify-items:end}.lamina{grid-template-columns:minmax(0,5fr) minmax(0,4fr) minmax(0,3fr);align-items:start}.lamina--sin-notas{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.lamina-texto{align-self:center}.a-mano{align-self:center}}
 @media(prefers-reduced-motion:reduce){.cota{animation:none}}
 .va .cartel-lado{width:auto;grid-auto-flow:column;grid-auto-columns:minmax(0,min(27vw,400px));align-items:end}.va .cartel--obra dl{padding:14px 18px;gap:8px}
+.va .cartel--texto .servicios{container-type:normal}.lamina--servicio{margin-bottom:0;border-bottom-width:0}.lamina--servicio:last-child{border-bottom-width:2px}@media(min-width:960px){.lamina--servicio{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}

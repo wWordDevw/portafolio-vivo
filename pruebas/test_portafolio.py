@@ -66,7 +66,7 @@ class Generador(Caso):
 
     def test_no_promete_un_como_que_no_cuenta(self):
         self.c['proyectos'] = [{'id': 'a', 'nombre': 'A', 'problema': 'x'}, {'id': 'b', 'nombre': 'B', 'ia': {'decidi': 'y'}}]
-        self.c['cursos'], self.c['ia'], self.c['persona']['frase'] = [], {}, ''
+        self.c['cursos'], self.c['servicios'], self.c['ia'], self.c['persona']['frase'] = [], [], {}, ''
         self.haz()
         h = self.lee()
         self.assertEqual((h.count('Leer cómo lo hice'), h.count('Más detalles')), (1, 1))
@@ -122,7 +122,7 @@ class Generador(Caso):
         self.haz()
         self.assertTrue(all(f.read_bytes() == b for f, b in a.items()))
         self.c['proyectos'] = self.c['proyectos'][1:]
-        self.c['cursos'] = []
+        self.c['cursos'] = self.c['servicios'] = []
         self.haz()
         self.assertFalse((self.d / 'docs/proyectos/rutas-reparto.html').exists())
         self.assertTrue((self.d / 'docs/CNAME').exists())
@@ -304,6 +304,43 @@ class Revisar(Caso):
         t = '\n'.join(P.revisar(self.d / 'docs')[1])
         for x in ('Enlace roto: nada.html', '#nada', 'sin alt', 'hay 2', 'canónico', 'robots.txt'):
             self.assertIn(x, t)
+
+
+class Servicios(Caso):
+    def test_se_ven_en_todas_las_plantillas(self):
+        for p in C.PLANTILLAS:
+            self.c['sitio'].update(plantilla=p, estilo='suizo')
+            self.haz()
+            t = self.lee()
+            for x in ('id="servicios"', 'Rescate de código', 'API documentada', 'Ya lo hice en', '?subject=Rescate%20de%20c%C3%B3digo'):
+                self.assertIn(x, t, p)
+        self.assertIn('makesOffer', t)
+        self.assertIn('API documentada', self.lee('llms.txt'))
+
+    def test_solo_el_nombre_es_obligatorio(self):
+        self.c['servicios'], self.c['sitio'] = [{'nombre': 'Uno & dos'}], {'idiomas': ['es']}
+        self.c['persona'].pop('correo')
+        for p in C.PLANTILLAS:
+            self.c['sitio']['plantilla'] = p
+            self.haz()
+            t = self.lee()
+            self.assertIn('Uno &amp; dos', t)
+            for x in ('Qué recibes', 'Ya lo hice', 'mailto:', 'class="prueba"'):
+                self.assertNotIn(x, t, p)
+
+    def test_proyecto_que_no_existe(self):
+        self.c['servicios'][0]['proyecto'] = 'nada'
+        with self.assertRaisesRegex(C.ErrorDeContenido, 'nada'):
+            self.haz()
+
+    def test_leer_propone_servicios(self):
+        f = self.d / 'cv.txt'
+        f.write_text('EXPERIENCIA\nDesarrolladora en Faro. Levantamiento de requisitos y despliegue con Docker en tres clientes distintos del sector.\n', encoding='utf-8')
+        t = subprocess.run([sys.executable, str(R / 'portafolio.py'), 'leer', str(f)], capture_output=True, text=True).stdout
+        self.assertRegex(t, r'podría ofrecer.*historias de usuario y requisitos, despliegue\n')
+        f.write_text('SERVICIOS\nDespliegue con Docker para empresas pequeñas y medianas, con copias de seguridad y guía de uso.\n', encoding='utf-8')
+        t = subprocess.run([sys.executable, str(R / 'portafolio.py'), 'leer', str(f)], capture_output=True, text=True).stdout
+        self.assertNotIn('podría ofrecer', t)
 
 
 class Crear(Caso):

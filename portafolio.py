@@ -69,11 +69,24 @@ def mirar(pagina, destino):
 
 
 # Títulos de sección habituales en un CV y el bloque del portafolio al que van
+# Casi nadie escribe sus servicios en el CV: están repartidos por sus trabajos
+POSIBLES = {
+    'desarrollo web': r'\b((sitios?|p[aá]ginas?|aplicaci[oó]n(es)?|desarrollo) web|web (development|apps?|sites?)|landing)\b',
+    'aplicaciones móviles': r'\b(aplicaci[oó]n(es)? m[oó]vil(es)?|apps? m[oó]vil(es)?|mobile apps?|flutter|react native)\b',
+    'tiendas en línea': r'\b(e-?commerce|tiendas? (virtual(es)?|en l[ií]nea|online)|shopify|woocommerce)\b',
+    'integraciones y API': r'\b(integraci[oó]n(es)?|integrations?|APIs?)\b',
+    'historias de usuario y requisitos': r'\b(historias? de usuario|user stor(y|ies)|levantamiento de \w+|requerimientos|requisitos|requirements)\b',
+    'pruebas y QA': r'\b(QA|pruebas (unitarias|funcionales|automatizadas|automáticas|de software)|testing|quality assurance|unit tests?)\b',
+    'despliegue': r'\b(despliegues?|deploy\w*|CI/CD|docker|kubernetes|puesta en (producci[oó]n|marcha))\b',
+    'soporte y mantenimiento': r'\b(soporte|mantenimiento|support|maintenance)\b',
+    'automatización e IA': r'\b(automatizaci[oó]n(es)?|automation|inteligencia artificial|chatbots?|n8n|RAG)\b',
+    'capacitación': r'\b(capacitaci[oó]n(es)?|training)\b',
+}
 SECCIONES = {
     'resumen': r'(perfil|resumen|sobre mi|acerca de mi|profile|summary|about)( .*)?', 'experiencia': r'(experiencia|trayectoria|historial laboral|experience|work experience|employment)( .*)?',
     'proyectos': r'(proyectos|projects|selected projects)( .*)?', 'habilidades': r'(habilidades|competencias|tecnologias|conocimientos|stack|skills|technical skills|technologies)( .*)?',
     'educacion': r'(educacion|formacion|estudios|education)( .*)?', 'cursos': r'(cursos|certificaciones|certificados|diplomados|courses|certifications|certificates)( .*)?',
-    'idiomas': r'(idiomas|lenguas|languages)', 'referencias': r'(referencias|references)( .*)?',
+    'servicios': r'(servicios|services|que ofrezco|what i (do|offer))( .*)?', 'idiomas': r'(idiomas|lenguas|languages)', 'referencias': r'(referencias|references)( .*)?',
 }
 _MES = r'[a-záéíóú]{3,10}\.?'
 PERSONALES = [
@@ -159,6 +172,11 @@ def leer(archivo):
         print(f'REVISA este número, puede ser un dato personal: {n}')
     for h in huecos:
         print(f'OJO, texto de plantilla sin rellenar en el CV: {h}')
+
+    if not hay.get('servicios'):
+        t = '\n'.join(salida)
+        if v := [k for k, p in POSIBLES.items() if re.search(p, t, re.I)]:
+            print('Servicios que podría ofrecer, por lo que menciona (son preguntas, no los publiques sin que lo confirme):', ', '.join(v))
 
 
 def bloques(carpeta, elegidos):

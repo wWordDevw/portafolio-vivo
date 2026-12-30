@@ -49,6 +49,11 @@ def hilo(s, bloques):
                 lado ^= 1
                 c = s.cuando(x)
                 items += f'<article class="paso{" paso--der" if not lado else ""}"><i class="nudo" data-nudo></i>{parrafo(c, "fecha")}{s.etapa(ETAPAS[k][0], x, ETAPAS[k][1])}</article>'
+        elif k == 'servicios':
+            for x in s.lista(k):
+                lado ^= 1
+                v = s.servicio(x)
+                items += f'<article class="paso{" paso--der" if not lado else ""}"><i class="nudo" data-nudo></i><h3>{v["nombre"]}</h3>{v["texto"]}{s.recibes(v)}{v["prueba"]}{v["pedir"]}</article>'
         if items:
             partes += f'<section class="tramo" id="{k}"><h2>{e(s.w(k))}</h2>{items}</section>'
         else:
@@ -149,6 +154,15 @@ def plano(s, bloques):
                 hn = ''.join(f'<li>{FLECHA}<p><strong>{a}:</strong> {b}</p></li>' for a, b in notas)
                 lam += (f'<article class="lamina{" lamina--sin-notas" if not hn else ""}"><div class="lamina-dibujo">{despiece(s, p)}</div><div class="lamina-texto pila pila--junta"><h3>{s.x(p["nombre"])}</h3>'
                         f'{parrafo(s.x(p.get("resumen")), "entradilla")}<div class="oculto">{s.etiquetas(p)}</div>{s.img(p.get("imagen"), "imagen imagen--ancha")}{s.acciones(p)}</div>{f"<ul class=a-mano>{hn}</ul>" if hn else ""}</article>')
+            partes += f'<section class="hoja-plano" id="{k}">{s.cabecera(k)}{lam}</section>'
+        elif k == 'servicios':
+            lam = ''
+            for x in s.lista(k):
+                z = s.servicio(x)
+                hn = ''.join(f'<li>{FLECHA}<p>{i}</p></li>' for i in z['recibes'])
+                notas = f'<div><p class="curso">{e(s.w("recibes"))}</p><ul class="a-mano">{hn}</ul></div>' if hn else ''
+                lam += (f'<article class="lamina lamina--servicio"><div class="pila pila--junta"><h3>{z["nombre"]}</h3>{z["texto"]}{z["prueba"]}{z["pedir"]}</div>'
+                        f'{notas}</article>')
             partes += f'<section class="hoja-plano" id="{k}">{s.cabecera(k)}{lam}</section>'
         else:
             partes += f'<section class="hoja-plano{" hoja-plano--fin" if k == "contacto" else ""}" id="{k}">{v}</section>'
