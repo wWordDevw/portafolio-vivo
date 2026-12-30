@@ -151,16 +151,18 @@ class Mapa(Caso):
 
     def test_privado_disfrazado(self):
         (self.d / P.PRIVADO).write_text('- Café Ñandú\n', encoding='utf-8')
-        for n, t in (('a.html', 'Caf&eacute; &Ntilde;and&uacute;'), ('b.json', json.dumps('Café Ñandú')), ('c.txt', 'Cafe\u0301\n  N\u0303andu\u0301'), ('d.md', '[x](https://x.co/caf%C3%A9%20%C3%B1and%C3%BA)'), ('café-ñandú.svg', 'x')):
+        for n, t in (('a.html', 'Caf&eacute; &Ntilde;and&uacute;'), ('b.json', json.dumps('Café Ñandú')), ('c.txt', 'Cafe\u0301\n  N\u0303andu\u0301'), ('d.md', '[x](https://x.co/caf%C3%A9%20%C3%B1and%C3%BA)'), ('café-ñandú.svg', 'x'), ('e.json', r'"a\ncafé\nñandú\nb"'), ('f.html', 'Ca&shy;fé Ñan\u200bdú'), ('g.txt', 'café\u200bñandú')):
             (self.d / n).write_text(t, encoding='utf-8')
             self.assertEqual(len([m for m in P.mapa(self.d) if 'GRAVE' in m]), 1, n)
             (self.d / n).unlink()
         (self.d / 'cv.pdf').write_bytes(b'%PDF-1.4')
+        (self.d / 'x.dat').write_bytes(b'PK\x03\x04\xff\x00')
         (self.d / 'copia').mkdir()
         (self.d / 'copia' / P.PRIVADO).write_text('- x')
         (self.d / '.gitignore').write_text('/' + P.PRIVADO)
         t = '\n'.join(P.mapa(self.d))
         self.assertIn('No pude leer cv.pdf', t)
+        self.assertIn('No pude leer x.dat', t)
         self.assertIn('otra copia', t)
 
 

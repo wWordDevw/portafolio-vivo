@@ -12,7 +12,7 @@ from pathlib import Path
 from urllib.parse import unquote, urldefrag, urljoin, urlsplit
 
 AQUI = Path(__file__).resolve().parent
-OPACOS = {'.pdf', '.doc', '.docx', '.xls', '.xlsx', '.ppt', '.pptx', '.zip', '.gz', '.7z'}
+IMAGENES = {'.png', '.jpg', '.jpeg', '.webp', '.gif', '.avif', '.ico', '.woff', '.woff2', '.ttf', '.otf'}
 MAPA, PRIVADO = 'portafolio.md', 'portafolio.privado.md'
 
 
@@ -75,7 +75,17 @@ def llano(t):
     t = re.sub(r'\\u([0-9a-fA-F]{4})', lambda m: chr(int(m.group(1), 16)), html.unescape(t))
     if '%' in t:
         t = unquote(t)
-    return re.sub(r'[\s_\u00ad\u200b-]+', ' ', unicodedata.normalize('NFKC', t).casefold())
+    t = unicodedata.normalize('NFKC', t).casefold()
+    return re.sub(r'[\s_-]+', ' ', ''.join(c for c in t if unicodedata.category(c) != 'Cf'))
+
+
+def texto(crudo):
+    """El texto de un archivo, o None si es binario y no se puede leer así."""
+    try:
+        t = crudo.decode('utf-16' if crudo[:2] in (b'\xff\xfe', b'\xfe\xff') else 'utf-8')
+    except UnicodeDecodeError:
+        return None
+    return None if '\0' in t or t.startswith('%PDF') else t
 
 
 def mapa(carpeta):
@@ -110,10 +120,11 @@ def mapa(carpeta):
         if a.name == PRIVADO:
             mal.append(f'GRAVE: hay otra copia de los datos reservados en {rel}')
             continue
-        crudo = a.read_bytes() if a.stat().st_size <= 20_000_000 else None
-        if terminos and (crudo is None or a.suffix.lower() in OPACOS):
+        t = texto(a.read_bytes()) if a.stat().st_size <= 20_000_000 else None
+        if t is None and terminos and a.suffix.lower() not in IMAGENES:
             mal.append(f'No pude leer {rel} por dentro: ábrelo y comprueba que no lleve datos reservados.')
-        t = llano(str(rel)) + ' \n ' + llano((crudo or b'').decode('utf-16' if (crudo or b'')[:2] in (b'\xff\xfe', b'\xfe\xff') else 'utf-8', 'ignore'))
+        # \\n escrito dentro de una cadena separa palabras; en una ruta de Windows no, así que se miran las dos lecturas
+        t = '\n'.join([llano(str(rel)), llano(t or ''), llano(re.sub(r'\\[nrtbf]', ' ', t or '')), llano((t or '').replace('\u200b', ' '))])
         for i, x in enumerate(terminos, 1):
             if re.search(r'(?<!\w)' + re.escape(llano(x).strip()) + r'(?!\w)', t):
                 mal.append(f'GRAVE: el dato reservado n.º {i} ({x}) aparece en {rel}')
@@ -312,6 +323,8 @@ def main():
         n, mal = (None, mapa(a.carpeta)) if a.o == 'mapa' else revisar(a.donde, a.externos)
         for m in mal:
             print('-', m)
+        if a.o == 'mapa' and (Path(a.carpeta) / PRIVADO).is_file():
+            print('Las imágenes no se leen: mira tú que no muestren datos reservados.')
         print(f'{len(mal)} avisos' + (f' en {n} páginas' if n is not None else '') + '.' if mal else 'Todo en orden' + (f' en {n} páginas' if n is not None else '') + '.')
         sys.exit(1 if mal else 0)
 
