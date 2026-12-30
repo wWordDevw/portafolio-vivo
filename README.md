@@ -20,14 +20,16 @@ Necesita Python 3.9 o más nuevo.
 
 - **Conecta:** lee tu portafolio una vez, con la tecnología que tenga, y guarda un mapa para las siguientes.
 - **Añade:** saca los datos de la fuente y pregunta solo lo que no puede saber.
-- **Crea:** cinco plantillas y seis estilos que leen el mismo archivo de contenido. Cambias de aspecto sin reescribir nada.
+- **Lee tu hoja de vida** en PDF, Word o texto, quita los datos personales y propone los bloques que tienen contenido. Tú eliges cuáles se ven y en qué orden.
+- **Crea:** ocho plantillas, tres de ellas con una idea propia, y seis estilos que leen el mismo archivo de contenido. Cambias de aspecto sin reescribir nada.
 - **Revisa:** buscadores, enlaces rotos, imágenes e idiomas, en una carpeta o en una dirección publicada.
 
-Cada proyecto puede contar tres cosas: **qué decidiste, qué delegaste en la IA y cómo lo comprobaste**.
+Si quieres enseñar cómo trabajas con IA, cada proyecto puede contar tres cosas: **qué decidiste, qué delegaste en la IA y cómo lo comprobaste**. Es opcional y ningún bloque es obligatorio.
 
 ## Usarla sin la skill
 
     python3 portafolio.py nuevo ../mi-portafolio
+    python3 portafolio.py leer hoja-de-vida.pdf
     cd ../mi-portafolio && python3 construir.py
 
 Los campos están en [guias/contenido.md](guias/contenido.md). El sitio sale en `docs/`, listo para GitHub Pages o Vercel.

@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Herramientas de la skill Portafolio vivo.
   python3 portafolio.py nuevo ../mi-portafolio                          crea un portafolio vacío
+  python3 portafolio.py leer hoja-de-vida.pdf                            saca el texto de un CV (pdf, docx, odt, txt, md) sin datos personales
+  python3 portafolio.py bloques ../mi-portafolio [proyectos experiencia ...]  muestra los bloques, o elige cuáles se ven y en qué orden
   python3 portafolio.py opciones ../mi-portafolio ../opciones casos:suizo ficha:editorial
                                                                         compara diseños con el contenido real
   python3 portafolio.py mapa ../mi-portafolio                           comprueba portafolio.md y los datos reservados
   python3 portafolio.py revisar ../mi-portafolio/docs                   revisa SEO, enlaces e imágenes (carpeta o http://...)
   python3 portafolio.py mirar ../mi-portafolio/docs/index.html ../capturas  capturas de ordenador y móvil (necesita Chrome)"""
-import argparse, html, json, re, shutil, subprocess, sys, tempfile, unicodedata, urllib.error, urllib.request
+import argparse, html, json, re, shutil, subprocess, sys, tempfile, unicodedata, urllib.error, urllib.request, zipfile
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urldefrag, urljoin, urlsplit
@@ -51,7 +53,7 @@ def opciones(origen, destino, pares):
 
 
 def mirar(pagina, destino):
-    """Capturas a 1366 y 390 px. El móvil va en un marco porque Chrome no abre ventanas tan estrechas."""
+    """Capturas a 1366 y 390 px. Sin movimiento, para que nada salga a medio aparecer. El móvil va en un marco porque Chrome no abre ventanas tan estrechas."""
     chrome = next((c for c in ('google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser', 'chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome') if shutil.which(c)), None)
     if not chrome:
         sys.exit('Hace falta Chrome o Chromium. Abre la página y estrecha la ventana para ver el móvil.')
@@ -62,8 +64,117 @@ def mirar(pagina, destino):
         m = Path(tmp) / 'movil.html'
         m.write_text(f'<!doctype html><style>body{{margin:0;background:#888}}iframe{{display:block;width:390px;height:1900px;border:0;margin:auto;background:#fff}}</style><iframe src="{html.escape(u)}"></iframe>', encoding='utf-8')
         for n, dire, w, h in (('ordenador', u, 1366, 1900), ('movil', m.as_uri(), 520, 1900)):
-            subprocess.run([chrome, '--headless=new', '--disable-gpu', '--hide-scrollbars', '--allow-file-access-from-files', f'--user-data-dir={tmp}/{n}', '--virtual-time-budget=4000', f'--window-size={w},{h}', f'--screenshot={d / (n + ".png")}', dire], check=True, capture_output=True, timeout=90)
+            subprocess.run([chrome, '--headless=new', '--disable-gpu', '--force-prefers-reduced-motion', '--hide-scrollbars', '--allow-file-access-from-files', f'--user-data-dir={tmp}/{n}', '--virtual-time-budget=4000', f'--window-size={w},{h}', f'--screenshot={d / (n + ".png")}', dire], check=True, capture_output=True, timeout=90)
             print(d / (n + '.png'))
+
+
+# Títulos de sección habituales en un CV y el bloque del portafolio al que van
+SECCIONES = {
+    'resumen': r'(perfil|resumen|sobre mi|acerca de mi|profile|summary|about)( .*)?', 'experiencia': r'(experiencia|trayectoria|historial laboral|experience|work experience|employment)( .*)?',
+    'proyectos': r'(proyectos|projects|selected projects)( .*)?', 'habilidades': r'(habilidades|competencias|tecnologias|conocimientos|stack|skills|technical skills|technologies)( .*)?',
+    'educacion': r'(educacion|formacion|estudios|education)( .*)?', 'cursos': r'(cursos|certificaciones|certificados|diplomados|courses|certifications|certificates)( .*)?',
+    'idiomas': r'(idiomas|lenguas|languages)', 'referencias': r'(referencias|references)( .*)?',
+}
+PERSONALES = [
+    ('documento de identidad', r'(?i)\b(c[eé]dula|documento( de identidad)?|dni|nie|curp|rut|pasaporte|c\.?c\.?)(?: de ciudadan[ií]a)?\s*(?:n[.ºo°]*)?\s*[:#.]*\s*[A-Z]?\d[\d.\-\s]{4,}\d(-?[A-Z0-9])?\b'),
+    ('fecha de nacimiento', r'(?i)\b(fecha de nacimiento|nacimiento|nacid[oa] el|date of birth|edad|age)\s*:?\s*[\d][\d/.\-]*( (de )?[a-záéíóú]+ (de )?\d{4}| años)?'),
+    ('estado civil', r'(?i)\b(estado civil|marital status)\s*:?\s*\w+( libre)?'),
+    ('dirección', r'(?i)(\b(direcci[oó]n|address)\s*:\s*[^\n|·]+|\b(calle|carrera|cra|cll|avenida|av|transversal|diagonal|manzana)\b\.?\s*\d+[^\n,|·]*)'),
+    ('teléfono', r'(?<![\w/.-])(\+?\(?\d{1,3}\)?[ .-]?)?\(?\d{3}\)?[ .-]?\d{3}[ .-]?\d{2}[ .-]?\d{2}(?![\w/-])'),
+]
+HUECOS = r'\[(?!oculto)[^\]\n]{2,60}\]|(?i:lorem ipsum|\b(?:tu|your) (?:nombre|empresa|startup|name|company|cargo)\b|\bxx+\b)'
+
+
+def texto_de(archivo):
+    """Texto de un CV. Word y ODT son zip con XML; para el PDF hace falta pdftotext o pypdf."""
+    a, x = Path(archivo), Path(archivo).suffix.lower()
+    if not a.is_file():
+        sys.exit(f'No encuentro {a}')
+    if x == '.pdf':
+        if shutil.which('pdftotext'):
+            r = subprocess.run(['pdftotext', '-layout', '-enc', 'UTF-8', str(a.resolve()), '-'], capture_output=True, timeout=60)
+            return r.stdout.decode('utf-8', 'replace')
+        try:
+            import pypdf
+        except ImportError:
+            sys.exit('Para leer un PDF hace falta pdftotext (paquete poppler) o pypdf. También puedes guardarlo como .docx o .txt.')
+        return '\n'.join(p.extract_text() or '' for p in pypdf.PdfReader(str(a)).pages)
+    if x in ('.docx', '.odt'):
+        try:
+            with zipfile.ZipFile(a) as z:
+                f = z.getinfo('word/document.xml' if x == '.docx' else 'content.xml')
+                if f.file_size > 30_000_000:
+                    sys.exit(f'{a.name} es demasiado grande para un CV.')
+                t = z.read(f).decode('utf-8', 'replace')
+        except (zipfile.BadZipFile, KeyError):
+            sys.exit(f'{a.name} no parece un documento válido.')
+        t = re.sub(r'<(?:w:tab|text:tab|text:s)\b[^>]*>', ' ', t)
+        t = re.sub(r'<(?:w:br|text:line-break)\b[^>]*>|</(?:w:p|text:p|text:h)>', '\n', t)
+        return html.unescape(re.sub(r'<[^>]+>', '', t))
+    if x in ('.txt', '.md'):
+        return a.read_text(encoding='utf-8', errors='replace')
+    sys.exit(f'No sé leer {x or "ese archivo"}. Guárdalo como PDF, Word (.docx), ODT o texto.')
+
+
+def leer(archivo):
+    t = '\n'.join(x.rstrip() for x in texto_de(archivo).replace('\f', '\n').replace('\r', '').split('\n'))
+    if len(re.findall(r'\w', t)) < 80:
+        sys.exit('No hay texto que leer: puede ser un CV escaneado o en imagen. Ábrelo como imagen o pide una versión con texto.')
+    huecos = list(dict.fromkeys(re.findall(HUECOS, t)))
+    quitados = []
+    for nombre, patron in PERSONALES:
+        t, n = re.subn(patron, f'[oculto: {nombre}]', t)
+        if n:
+            quitados.append(nombre)
+    hay, salida, fuera = {}, [], False
+    for linea in re.sub(r'\n{3,}', '\n\n', t).strip().split('\n'):
+        plana = ''.join(c for c in unicodedata.normalize('NFD', linea.strip(' :•-#*_').casefold()) if not unicodedata.combining(c))
+        k = next((k for k, p in SECCIONES.items() if len(plana) < 42 and not re.search(r'[.,;:|]', plana) and re.fullmatch(r'((professional|work|technical|selected|featured|key|relevant|core|principales|otros|mis|my) )*' + p, plana)), None) if linea.strip() else None
+        if k:
+            hay[k], fuera = hay.get(k, 0), k == 'referencias'
+        elif linea.strip() and hay:
+            hay[list(hay)[-1]] += 1
+        if not fuera:
+            salida.append(linea)
+    if 'referencias' in hay:
+        quitados.append('referencias')
+    print('\n'.join(salida))
+    print('\n--- Qué hay para el portafolio')
+    print('Bloques con contenido:', ', '.join(k for k, n in hay.items() if n and k != 'referencias') or 'no reconocí los títulos; decide leyendo el texto')
+    print('Sin nada en el CV:', ', '.join(k for k in SECCIONES if not hay.get(k) and k != 'referencias') or 'ninguno')
+    if quitados:
+        print('Datos personales que quité:', ', '.join(quitados))
+    for h in huecos:
+        print(f'OJO, texto de plantilla sin rellenar en el CV: {h}')
+
+
+def bloques(carpeta, elegidos):
+    sys.dont_write_bytecode = True
+    sys.path.insert(0, str(AQUI / 'base'))
+    import construir as c
+    f = Path(carpeta).resolve() / 'contenido.json'
+    if not f.is_file():
+        sys.exit(f'No encuentro {f}')
+    try:
+        d = json.loads(f.read_text(encoding='utf-8'))
+    except json.JSONDecodeError as x:
+        sys.exit(f'contenido.json tiene un error de escritura en la línea {x.lineno}: {x.msg}')
+    s = d.setdefault('sitio', {})
+    if elegidos:
+        raros = [k for k in elegidos if k not in c.BLOQUES and elegidos != ['todos']]
+        if raros:
+            sys.exit(f'No existe el bloque {raros[0]!r}. Hay: {", ".join(c.BLOQUES)}, o «todos»')
+        s.pop('bloques', None)
+        if elegidos != ['todos']:
+            s['bloques'] = list(dict.fromkeys(elegidos))
+        f.write_text(json.dumps(d, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    v = s.get('bloques')
+    ia, p = d.get('ia') or {}, d.get('persona') or {}
+    lleno = {k: len(d.get(k) or []) for k in c.BLOQUES if k not in ('ia', 'ia-proyectos', 'contacto')}
+    lleno |= {'ia': int(bool(ia.get('postura') or ia.get('flujo'))), 'ia-proyectos': sum(bool(x.get('ia')) for x in d.get('proyectos') or []), 'contacto': int(bool(p.get('correo') or p.get('enlaces')))}
+    orden = v if v is not None else c.PLANTILLAS.get(s.get('plantilla', 'ficha'), []) + ['ia-proyectos']
+    for k in [x for x in orden if x in lleno] + [x for x in c.BLOQUES if x not in orden]:
+        print(f'{"se ve    " if k in orden and lleno[k] else "vacío    " if not lleno[k] else "oculto   "} {k}' + (f' ({lleno[k]})' if lleno[k] > 1 else ''))
 
 
 def git(d, *a):
@@ -115,6 +226,8 @@ def mapa(carpeta):
         mal.append(f'{MAPA} no tiene la sección «## Dónde está cada cosa».')
     for r in re.findall(r'`([^`\s]+)`', m.group(1) if m else ''):
         r = r.split('#')[0].split(':')[0]
+        if re.match(r'(sitio|persona|ia)\.\w+$', r):  # un campo de contenido.json, no un archivo
+            continue
         if ('/' in r or '.' in r) and not (d / r).exists():
             mal.append(f'El mapa habla de `{r}`, que ya no existe. Actualízalo.')
     p, hay_git = d / PRIVADO, git(d, 'rev-parse').returncode == 0
@@ -336,6 +449,9 @@ def main():
     o = s.add_parser('opciones')
     o.add_argument('origen'), o.add_argument('destino'), o.add_argument('pares', nargs='+')
     s.add_parser('mapa').add_argument('carpeta')
+    s.add_parser('leer').add_argument('archivo')
+    b = s.add_parser('bloques')
+    b.add_argument('carpeta'), b.add_argument('elegidos', nargs='*')
     v = s.add_parser('mirar')
     v.add_argument('pagina'), v.add_argument('destino')
     r = s.add_parser('revisar')
@@ -343,6 +459,10 @@ def main():
     a = p.parse_args()
     if a.o == 'nuevo':
         nuevo(a.destino)
+    elif a.o == 'leer':
+        leer(a.archivo)
+    elif a.o == 'bloques':
+        bloques(a.carpeta, a.elegidos)
     elif a.o == 'mirar':
         mirar(a.pagina, a.destino)
     elif a.o == 'opciones':

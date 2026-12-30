@@ -1,11 +1,14 @@
 {
-  "sitio": {"url": "", "plantilla": "casos", "estilo": "minimalismo", "idiomas": ["es"], "oscuro": false},
-  "persona": {"nombre": "Tu nombre", "rol": "Lo que haces", "frase": "", "resumen": "", "lugar": "", "disponible": "", "correo": "", "enlaces": []},
+  "sitio": {"url": "", "plantilla": "ficha", "estilo": "minimalismo", "idiomas": ["es"], "oscuro": false},
+  "persona": {"nombre": "Tu nombre", "rol": "", "frase": "", "resumen": "", "lugar": "", "disponible": "", "correo": "", "enlaces": []},
   "ia": {"postura": "", "flujo": []},
   "proyectos": [],
   "skills": [],
   "experiencia": [],
+  "habilidades": [],
+  "educacion": [],
   "cursos": [],
+  "idiomas": [],
   "servicios": [],
   "notas": []
 }

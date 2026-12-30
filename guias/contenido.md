@@ -4,15 +4,30 @@ Es el único archivo que se edita. Lo que quede vacío no aparece en la web. Tod
 
 | Bloque | Campos |
 |---|---|
-| `sitio` | `url` (dirección final), `plantilla`, `estilo`, `idiomas` (`es`, `en`; el primero es el principal), `oscuro`, `descripcion` (para buscadores) |
-| `persona` | `nombre`, `rol` (obligatorios), `frase`, `resumen`, `lugar`, `disponible`, `foto` `{src, alt}`, `correo`, `cv`, `enlaces` `[{nombre, url}]` |
+| `sitio` | `url` (dirección final), `plantilla`, `estilo`, `idiomas` (`es`, `en`; el primero es el principal), `oscuro`, `descripcion` (para buscadores), `bloques` (cuáles se ven y en qué orden; sin él, todo lo que tenga contenido) |
+| `persona` | `nombre` (lo único obligatorio), `rol`, `frase`, `resumen`, `lugar`, `disponible`, `foto` `{src, alt}`, `correo`, `cv`, `enlaces` `[{nombre, url}]` |
 | `ia` | `postura` (una frase), `flujo` `[{titulo, texto}]` |
 | `proyectos` | `id` (como `mi-proyecto`), `nombre`, `resumen`, `tecnologias`, `imagen` `{src, alt}`, `problema`, `papel`, `resultado`, `ia` `{decidi, delegue, comprobe}`, `enlaces` |
 | `skills` | `nombre`, `que_hace`, `instalar`, `pide`, `enlace` |
-| `experiencia` | `puesto`, `empresa`, `desde`, `hasta` (vacío = actualidad), `texto` |
+| `experiencia` | `puesto`, `empresa`, `desde`, `hasta` (vacío = actualidad), `texto`, `puntos` (lista de logros) |
+| `habilidades` | `grupo`, `lista` |
+| `educacion` | `titulo`, `entidad`, `desde`, `hasta`, `texto` |
+| `idiomas` | `idioma`, `nivel` |
 | `cursos` | `nombre`, `entidad`, `fecha`, `enlace`, `proyecto` (id del proyecto donde lo usó) |
 | `servicios` | `nombre`, `texto` |
 | `notas` | `titulo`, `enlace`, `fecha` |
+
+## Elegir bloques
+
+Ningún bloque es obligatorio. Se ven los que tienen contenido, en el orden de la plantilla. Para elegir otros o cambiar el orden:
+
+```bash
+python3 BASE/portafolio.py bloques ../mi-portafolio                                   # qué hay, qué se ve
+python3 BASE/portafolio.py bloques ../mi-portafolio proyectos experiencia contacto    # solo estos, así
+python3 BASE/portafolio.py bloques ../mi-portafolio todos                             # vuelve a lo normal
+```
+
+Lo que no se elige sigue guardado en `contenido.json` y no llega a ninguna página. `ia` es la sección «Cómo trabajo con IA»; `ia-proyectos`, las líneas decidí, delegué y comprobé de cada proyecto. En `ficha`, `una-hoja` y la portada, el correo y los enlaces salen de `persona`: para quitarlos, déjalos vacíos.
 
 El orden del archivo es el orden en la web. Un proyecto con `problema`, `papel`, `resultado` o `ia` tiene página propia. Las imágenes van en `img/`.
 
@@ -25,6 +40,16 @@ El orden del archivo es el orden en la web. Un proyecto con `problema`, `papel`,
 | `casos` | Construye con IA: la postura es el titular y cada proyecto enseña decidí, delegué y comprobé |
 | `taller` | Publica herramientas o skills: catálogo con el comando para instalar |
 | `una-hoja` | Empieza o prefiere solo texto |
+
+Con una idea propia, para quien quiere que lo recuerden:
+
+| Plantilla | Idea | Va bien con |
+|---|---|---|
+| `hilo` | Una línea recorre la página de punto en punto. Si un proyecto cuenta su uso de IA, se divide en dos ramas, tú y la IA, y se une al comprobar | `dark-tech`, `suizo`; historias con varias etapas |
+| `galeria` | Se recorre de lado. Cada proyecto es un cartel enorme con su color y su forma | `suizo`, `minimalismo`; de 2 a 6 proyectos con nombre corto |
+| `plano` | Cada proyecto se despieza en sus tecnologías, y las decisiones van como notas a mano | `suizo`, `minimalismo`; proyectos con 3 a 8 tecnologías |
+
+En móvil, `galeria` se lee en vertical. Con «reducir movimiento» las tres se ven completas y quietas. `ficha` tiene una luz que sigue el cursor; se nota más en `dark-tech`.
 
 ## Estilos
 

@@ -33,7 +33,7 @@ Si ya existe, léelo y ejecuta `python3 BASE/portafolio.py mapa CARPETA`. Corrig
 | Va a añadir | Pregunta |
 |---|---|
 | Un curso | «¿Qué construiste con lo que aprendiste?» y el enlace del certificado |
-| Un proyecto | «¿Qué decidiste tú, qué hizo la IA y cómo comprobaste que funciona?» y qué cambió para quien lo usa |
+| Un proyecto | «¿Qué hiciste tú y cómo comprobaste que funciona?» y qué cambió para quien lo usa. Si enseña su uso de IA, también qué hizo la IA |
 | Una skill o herramienta | Qué problema suyo la hizo nacer |
 | Un trabajo | Qué dejó funcionando que antes no existía |
 
@@ -61,13 +61,21 @@ Si no hay sección para ese tipo de contenido, créala con las piezas y el estil
 
 Escribe en todos los idiomas del sitio y con su tono.
 
-**4. Enséñalo.** Construye, mira la página (`python3 BASE/portafolio.py mirar PÁGINA CARPETA_CAPTURAS` la captura en ordenador y móvil), ejecuta `mapa` y muestra el texto exacto que se añadió. Publica cuando diga que sí.
+**4. Enséñalo.** Construye, mira la página (`python3 BASE/portafolio.py mirar PÁGINA CARPETA_CAPTURAS` la captura quieta en ordenador y móvil; el movimiento de una plantilla original se ve en el navegador), ejecuta `mapa` y muestra el texto exacto que se añadió. Publica cuando diga que sí.
 
 ## Crear
 
 **1. Pide la hoja de vida y el GitHub** en el primer mensaje, y pregunta para qué quiere el portafolio: empleo, clientes o mostrar lo que hace. Todavía no se crea ningún archivo. Pide solo lo que no haya dado; si ya dio la hoja de vida y un proyecto, haz también las preguntas del paso 3.
 
-**2. Saca de la hoja de vida solo lo que sirve en público.** Fuera documento de identidad, fecha de nacimiento, estado civil, dirección, teléfono y referencias. De una lista larga de tecnologías quedan las que aparecen en sus proyectos. «Encargado de» se convierte en qué dejó hecho; si no lo dice, pregúntalo.
+**2. Lee la hoja de vida con la herramienta:**
+
+```bash
+python3 BASE/portafolio.py leer hoja-de-vida.pdf    # también .docx, .odt, .txt, .md
+```
+
+Devuelve el texto sin documento, nacimiento, estado civil, dirección, teléfono ni referencias, dice qué bloques tienen contenido y avisa de textos de plantilla sin rellenar. Repasa que no quede ningún dato personal: reconoce los formatos habituales, no todos. Dile lo que se quitó y los huecos que haya que corregir en su CV. De una lista larga de tecnologías quedan las que aparecen en sus trabajos o proyectos. «Encargado de» se convierte en qué dejó hecho; si no lo dice, pregúntalo.
+
+**Los bloques salen de lo que la persona tiene.** Propón la lista, en orden, y deja que quite, añada o mueva: «Con tu CV pondría proyectos, experiencia, habilidades e idiomas. No veo cursos. ¿Quitas o añades algo?». Un bloque sin contenido no se rellena ni se anuncia. Si busca clientes y no hay servicios, pregúntale qué problema resuelve antes de escribirlos. Si las fechas no cuadran con lo que afirma («5 años», y empieza en 2024), avísale y no repitas la cifra. Se guarda con `portafolio.py bloques`.
 
 **3. Elige con la persona 2 a 4 trabajos** y hazle las preguntas de «Añadir» sobre el primero. Una sola ficha bien contada vale más que seis nombres.
 
@@ -76,18 +84,20 @@ Escribe en todos los idiomas del sitio y con su tono.
 ```bash
 python3 BASE/portafolio.py nuevo ../mi-portafolio
 # escribe contenido.json, y después:
-python3 BASE/portafolio.py opciones ../mi-portafolio ../opciones casos:suizo ficha:editorial taller:dark-tech
+python3 BASE/portafolio.py opciones ../mi-portafolio ../opciones hilo:dark-tech galeria:suizo ficha:editorial
 ```
 
-Dos o tres opciones que cambien de plantilla, no solo de color. Ábrelas en su navegador o manda capturas; una ruta a secas no basta. Recomienda una, di por qué en una línea y espera.
+Dos o tres opciones que cambien de plantilla, no solo de color. Que al menos una sea original (`hilo`, `galeria` o `plano`) y otra sobria. Ábrelas en su navegador o manda capturas; una ruta a secas no basta. Recomienda una, di por qué en una línea y espera.
 
 **5. Monta la elegida:** `sitio.plantilla` y `sitio.estilo`, `python3 construir.py`, y `python3 construir.py imagen` cuando ya haya dirección. Escribe `portafolio.md`.
 
 **6. Revisa y publica** cuando lo pida, con GitHub Pages o Vercel.
 
-Con «hazlo tú» o «sin preguntas»: sigue con lo que haya, enseña las opciones, monta ya la recomendada y deja las tres preguntas que más mejorarían el resultado para el final. `casos` necesita la postura de la persona: sin ella, recomienda otra.
+Con «hazlo tú» o «sin preguntas»: sigue con lo que haya, enseña las opciones, monta ya la recomendada y deja las tres preguntas que más mejorarían el resultado para el final. `casos` es para quien quiere enseñar su uso de IA y ha dado su postura; en otro caso, recomienda otra.
 
 ## Cómo contar la IA
+
+Es opcional. Va si la persona dice que quiere enseñarlo o ya lo cuenta en su sitio. Si se nota que trabaja con IA y no ha dicho nada, pregúntale una vez: «¿Quieres que se vea cómo trabajas con IA?». Sin un sí, no hay sección ni líneas de IA, y la respuesta se apunta en `portafolio.md`. Puede querer solo una de las dos: la sección general o las líneas de cada proyecto. Se eligen con los bloques `ia` e `ia-proyectos`.
 
 - **Postura:** una frase con lo que delega y de qué responde. «Construyo con agentes y respondo por cada línea» dice algo; «experto en IA» no.
 - **Comprobé** es la línea que más pesa: una prueba, una comparación, un error que encontró. Si no hubo comprobación, deja la línea fuera y dile que es lo primero que conviene conseguir.

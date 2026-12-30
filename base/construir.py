@@ -7,20 +7,26 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 PLANTILLAS = {
-    'ficha': ['experiencia', 'proyectos', 'ia', 'skills', 'cursos', 'notas'],
-    'servicios': ['servicios', 'proyectos', 'ia', 'experiencia', 'skills', 'cursos', 'notas', 'contacto'],
-    'casos': ['proyectos', 'ia', 'skills', 'experiencia', 'cursos', 'notas', 'contacto'],
-    'taller': ['skills', 'proyectos', 'ia', 'experiencia', 'cursos', 'notas', 'contacto'],
-    'una-hoja': ['proyectos', 'ia', 'skills', 'experiencia', 'cursos', 'notas'],
+    'ficha': ['experiencia', 'proyectos', 'ia', 'skills', 'habilidades', 'educacion', 'cursos', 'idiomas', 'notas'],
+    'servicios': ['servicios', 'proyectos', 'ia', 'experiencia', 'skills', 'habilidades', 'cursos', 'educacion', 'idiomas', 'notas', 'contacto'],
+    'casos': ['proyectos', 'ia', 'skills', 'experiencia', 'habilidades', 'cursos', 'educacion', 'idiomas', 'notas', 'contacto'],
+    'taller': ['skills', 'proyectos', 'ia', 'experiencia', 'habilidades', 'cursos', 'educacion', 'idiomas', 'notas', 'contacto'],
+    'una-hoja': ['proyectos', 'ia', 'skills', 'experiencia', 'habilidades', 'educacion', 'cursos', 'idiomas', 'notas'],
+    'hilo': ['proyectos', 'ia', 'skills', 'servicios', 'experiencia', 'habilidades', 'educacion', 'cursos', 'idiomas', 'notas', 'contacto'],
+    'galeria': ['proyectos', 'ia', 'skills', 'servicios', 'experiencia', 'habilidades', 'educacion', 'cursos', 'idiomas', 'notas', 'contacto'],
+    'plano': ['proyectos', 'ia', 'skills', 'servicios', 'experiencia', 'habilidades', 'educacion', 'cursos', 'idiomas', 'notas', 'contacto'],
 }
+ORIGINALES = ('hilo', 'galeria', 'plano')
+# Todo es opcional. 'ia-proyectos' son las líneas decidí, delegué y comprobé de cada proyecto
+BLOQUES = ['proyectos', 'ia-proyectos', 'ia', 'experiencia', 'habilidades', 'educacion', 'cursos', 'idiomas', 'skills', 'servicios', 'notas', 'contacto']
 CON_OSCURO = {'minimalismo', 'editorial', 'suizo', 'organico'}
 PALABRAS = {
-    'es': dict(experiencia='Experiencia', proyectos='Proyectos', ia='Cómo trabajo con IA', skills='Skills y herramientas', cursos='Cursos', notas='Escritos',
+    'es': dict(experiencia='Experiencia', proyectos='Proyectos', ia='Cómo trabajo con IA', skills='Skills y herramientas', cursos='Cursos', notas='Escritos', habilidades='Habilidades', educacion='Educación', idiomas='Idiomas', lugar='Lugar', rol='Rol', ahora='Ahora',
                servicios='En qué puedo ayudarte', contacto='Contacto', nav_ia='IA', nav_skills='Skills', nav_servicios='Servicios', decidi='Decidí', delegue='Delegué en la IA', comprobe='Comprobé',
                problema='El problema', papel='Mi papel', resultado='El resultado', escribir='Escríbeme', cv='Ver mi CV', ver='Ver el proyecto', leer='Leer cómo lo hice', detalles='Más detalles', copiar='Copiar', copiado='Copiado',
                uso='Lo usé en', volver='Todos los proyectos', saltar='Ir al contenido', menu='Menú', cerrar='Cerrar', principal='Principal', actual='Actualidad', pide='Pídelo así', codigo='Ver el código',
                hablemos='¿Trabajamos juntos?', no_esta='Esta página no existe', inicio='Ir al inicio', instalar='Instalar', idioma='Idioma', con_ia='Qué hice yo y qué hizo la IA', hecho='Hecho con', foto='Foto de'),
-    'en': dict(experiencia='Experience', proyectos='Projects', ia='How I work with AI', skills='Skills and tools', cursos='Courses', notas='Writing',
+    'en': dict(experiencia='Experience', proyectos='Projects', ia='How I work with AI', skills='Skills and tools', cursos='Courses', notas='Writing', habilidades='Skill set', educacion='Education', idiomas='Languages', lugar='Place', rol='Role', ahora='Now',
                servicios='How I can help', contacto='Contact', nav_ia='AI', nav_skills='Skills', nav_servicios='Services', decidi='I decided', delegue='I delegated to AI', comprobe='I checked',
                problema='The problem', papel='My role', resultado='The result', escribir='Email me', cv='See my résumé', ver='View the project', leer='Read how I built it', detalles='More details', copiar='Copy', copiado='Copied',
                uso='I used it in', volver='All projects', saltar='Skip to content', menu='Menu', cerrar='Close', principal='Main', actual='Present', pide='Ask for it like this', codigo='View the code',
@@ -53,9 +59,9 @@ class Sitio:
             raise ErrorDeContenido(f'contenido.json tiene un error de escritura en la línea {x.lineno}: {x.msg}')
         s = self.s = self.d.get('sitio', {})
         self.p = self.d.get('persona', {})
-        if not self.p.get('nombre') or not self.p.get('rol'):
-            raise ErrorDeContenido('Faltan persona.nombre y persona.rol en contenido.json')
-        self.plantilla, self.estilo = s.get('plantilla', 'casos'), s.get('estilo', 'minimalismo')
+        if not self.p.get('nombre'):
+            raise ErrorDeContenido('Falta persona.nombre en contenido.json')
+        self.plantilla, self.estilo = s.get('plantilla', 'ficha'), s.get('estilo', 'minimalismo')
         if self.plantilla not in PLANTILLAS:
             raise ErrorDeContenido(f'No existe la plantilla {self.plantilla!r}. Hay: {", ".join(PLANTILLAS)}')
         if not re.fullmatch(r'[\w-]+', self.estilo) or not (self.raiz / 'web/estilos' / f'{self.estilo}.css').is_file():
@@ -75,6 +81,23 @@ class Sitio:
         for c in self.d.get('cursos') or []:
             if c.get('proyecto') and c['proyecto'] not in ids:
                 raise ErrorDeContenido(f'El curso {self.t(c.get("nombre", ""), self.idiomas[0])!r} apunta al proyecto {c["proyecto"]!r}, que no existe')
+        # sitio.bloques elige qué se enseña y en qué orden. Lo demás sigue en contenido.json, pero no llega a ninguna página
+        elegidos = s.get('bloques')
+        self.orden = [k for k in PLANTILLAS[self.plantilla] if k != 'servicios' or self.d.get('servicios')]
+        if elegidos is not None:
+            raros = [k for k in elegidos if k not in BLOQUES]
+            if raros:
+                raise ErrorDeContenido(f'No existe el bloque {raros[0]!r}. Hay: {", ".join(BLOQUES)}')
+            for k in BLOQUES:
+                if k in elegidos or k == 'contacto':
+                    continue
+                if k == 'ia-proyectos':
+                    self.d['proyectos'] = [{c: v for c, v in x.items() if c != 'ia'} for x in self.d.get('proyectos') or []]
+                else:
+                    self.d[k] = None
+            self.proyectos = self.d.get('proyectos') or []
+            con_contacto = 'contacto' in PLANTILLAS[self.plantilla]
+            self.orden = [k for k in dict.fromkeys(elegidos) if k != 'ia-proyectos' and (k != 'contacto' or con_contacto)]
         self.compartir = (self.raiz / 'img/compartir.png').is_file()
         self.salida = {}
 
@@ -173,9 +196,37 @@ class Sitio:
             c += f'<article class="tarjeta"><h3>{self.x(k["nombre"])}</h3><p>{self.x(k.get("que_hace"))}</p>{cod}{pide}{u}</article>'
         return self.cabecera('skills') + f'<div class="rejilla rejilla--ancha">{c}</div>' if c else ''
 
+    def cuando(self, k):
+        d, h = self.x(k.get('desde')), self.x(k.get('hasta'))
+        if not d or d == h:
+            return d or h
+        return f'{d}{" a " if self.l == "es" else " to "}{h or e(self.w("actual"))}'
+
+    def puntos(self, k):
+        x = ''.join(f'<li>{self.x(i)}</li>' for i in k.get('puntos') or [])
+        return f'<ul class="puntos">{x}</ul>' if x else ''
+
+    def etapa(self, titulo, k, donde):
+        t = f'<p class="texto-2">{self.x(k["texto"])}</p>' if self.t(k.get('texto')) else ''
+        return f'<h3>{self.x(k[titulo])}{", " + self.x(k[donde]) if self.t(k.get(donde)) else ""}</h3>{t}{self.puntos(k)}'
+
+    def tiempo(self, clave, titulo, donde):
+        c = ''.join(f'<li><p class="cuando">{self.cuando(k)}</p><div>{self.etapa(titulo, k, donde)}</div></li>' for k in self.lista(clave))
+        return self.cabecera(clave) + f'<ol class="tiempo">{c}</ol>' if c else ''
+
     def b_experiencia(self):
-        c = ''.join(f'<li><p class="cuando">{self.x(k.get("desde"))}{" a " if self.l == "es" else " to "}{self.x(k.get("hasta")) or e(self.w("actual"))}</p><div><h3>{self.x(k["puesto"])}{", " + self.x(k["empresa"]) if k.get("empresa") else ""}</h3><p class="texto-2">{self.x(k.get("texto"))}</p></div></li>' for k in self.lista('experiencia'))
-        return self.cabecera('experiencia') + f'<ol class="tiempo">{c}</ol>' if c else ''
+        return self.tiempo('experiencia', 'puesto', 'empresa')
+
+    def b_educacion(self):
+        return self.tiempo('educacion', 'titulo', 'entidad')
+
+    def b_habilidades(self):
+        c = ''.join(f'<div><dt>{self.x(k.get("grupo"))}</dt><dd>{", ".join(self.x(i) for i in k.get("lista") or [])}</dd></div>' for k in self.lista('habilidades'))
+        return self.cabecera('habilidades') + f'<div class="consulta"><dl class="decisiones">{c}</dl></div>' if c else ''
+
+    def b_idiomas(self):
+        c = ''.join(f'<li><p class="curso">{self.x(k["idioma"])}</p><p class="texto-2">{self.x(k.get("nivel"))}</p></li>' for k in self.lista('idiomas'))
+        return self.cabecera('idiomas') + f'<ul class="cursos">{c}</ul>' if c else ''
 
     def b_cursos(self):
         c = ''
@@ -214,7 +265,7 @@ class Sitio:
     # Páginas
     def nav(self, bloques):
         corto = {'ia': 'nav_ia', 'skills': 'nav_skills', 'servicios': 'nav_servicios'}
-        return ''.join(f'<a href="{self.r}{self.base}index.html#{k}">{e(self.w(corto.get(k, k)))}</a>' for k in bloques if k not in ('cursos', 'notas'))
+        return ''.join(f'<a href="{self.r}{self.base}index.html#{k}">{e(self.w(corto.get(k, k)))}</a>' for k in bloques if k not in ('cursos', 'notas', 'educacion', 'idiomas'))
 
     def otros_idiomas(self, ruta):
         return ''.join(f'<a href="{self.r}{self.prefijo(l)}{ruta}" lang="{l}" hreflang="{l}">{dict(es="Español", en="English")[l]}</a>' for l in self.idiomas if l != self.l)
@@ -256,25 +307,34 @@ class Sitio:
 
     def persona_ld(self):
         p = self.p
-        x = {'@type': 'Person', 'name': self.t(p['nombre']), 'jobTitle': self.t(p['rol']), 'description': self.t(p.get('resumen')), 'url': self.url,
-             'sameAs': [u['url'] for u in p.get('enlaces') or [] if str(u['url']).startswith('http')], 'knowsAbout': sorted({str(self.t(z)) for q in self.proyectos for z in q.get('tecnologias') or []})}
+        x = {'@type': 'Person', 'name': self.t(p['nombre']), 'jobTitle': self.t(p.get('rol')), 'description': self.t(p.get('resumen')), 'url': self.url,
+             'sameAs': [u['url'] for u in p.get('enlaces') or [] if str(u['url']).startswith('http')], 'knowsAbout': sorted({str(self.t(z)) for q in self.proyectos for z in q.get('tecnologias') or []} | {str(self.t(z)) for q in self.lista('habilidades') for z in q.get('lista') or []})}
         if p.get('foto') and self.url and not p['foto']['src'].startswith('http'):
             x['image'] = f'{self.url}/{p["foto"]["src"]}'
         return {k: v for k, v in x.items() if v}
 
     def portada(self):
         p, ia, pl = self.p, self.d.get('ia') or {}, self.plantilla
-        bloques = {k: getattr(self, 'b_' + k)() for k in PLANTILLAS[pl]}
+        bloques = {k: getattr(self, 'b_' + k)() for k in self.orden}
         bloques = {k: v for k, v in bloques.items() if v}
+        if pl in ORIGINALES:
+            sys.path.insert(0, str(Path(__file__).resolve().parent))
+            import originales
+            sys.path.pop(0)
+            cuerpo = originales.cuerpo(self, bloques)
         nombre, rol, frase, resumen, disp = (self.x(p.get(k)) for k in ('nombre', 'rol', 'frase', 'resumen', 'disponible'))
         lugar = self.x(p.get('lugar'))
-        quien = f'<p class="quien"><strong>{nombre}</strong>, {rol[:1].lower() + rol[1:]}{", " + lugar if lugar else ""}</p>'
+        sitio = ', '.join(x for x in (rol, lugar) if x)
+        linea_rol = f'<p class="rol">{sitio}</p>' if sitio else ''
+        quien = f'<p class="quien"><strong>{nombre}</strong>{", " + sitio[:1].lower() + sitio[1:] if rol else ", " + lugar if lugar else ""}</p>'
         foto = self.img(p.get('foto'), 'imagen foto', True)
         parr = lambda t, c='entradilla': f'<p class="{c}">{t}</p>' if t else ''
         idi = self.otros_idiomas('index.html')
-        if pl in ('ficha', 'una-hoja'):
+        if pl in ORIGINALES:
+            pass
+        elif pl in ('ficha', 'una-hoja'):
             sec = ''.join(f'<section class="bloque" id="{k}">{v}</section>' for k, v in bloques.items())
-            cab = (f'<h1>{nombre}</h1><p class="rol">{rol}{", " + lugar if lugar else ""}</p>{parr(frase)}')
+            cab = f'<h1>{nombre}</h1>{linea_rol}{parr(frase)}'
             idiomas = f'<p class="enlaces">{idi}</p>' if idi else ''
             if pl == 'ficha':
                 nav, disp_ficha = self.nav(bloques), parr(disp, 'disp')
@@ -286,20 +346,20 @@ class Sitio:
             if pl == 'casos':
                 titular = self.x(ia.get('postura')) or frase or nombre
                 arriba = quien if titular != nombre else ''
-                abajo = '' if arriba else f'<p class="rol">{rol}{", " + lugar if lugar else ""}</p>'
+                abajo = '' if arriba else linea_rol
                 hero = f'<div class="pila">{arriba}<h1>{titular}</h1>{abajo}{parr(resumen)}{parr(disp, "disp")}{self.contactar()}</div>{foto}'
             elif pl == 'servicios':
-                hero = f'<div class="pila">{quien}<h1>{frase or rol}</h1>{parr(resumen)}{parr(disp, "disp")}{self.contactar()}</div>{foto}'
+                hero = f'<div class="pila">{quien}<h1>{frase or rol or nombre}</h1>{parr(resumen)}{parr(disp, "disp")}{self.contactar()}</div>{foto}'
             else:
-                hero = f'<div class="pila"><h1>{nombre}</h1><p class="rol">{rol}{", " + lugar if lugar else ""}</p>{parr(frase)}{self.contactar()}</div>{foto}'
+                hero = f'<div class="pila"><h1>{nombre}</h1>{linea_rol}{parr(frase)}{self.contactar()}</div>{foto}'
             sec, n = '', 0
             for k, v in bloques.items():
                 n += 1
                 sec += f'<section class="seccion{" seccion--inversa" if k == "contacto" else ""}{" seccion--suave" if k != "contacto" and n % 2 == 0 else ""}" id="{k}"><div class="contenedor">{v}</div></section>'
             cuerpo = self.barra(bloques, 'index.html') + f'<main id="contenido"><section class="apertura{" con-foto" if foto else ""}"><div class="contenedor">{hero}</div></section>{sec}</main>'
-        desc = self.t(self.s.get('descripcion')) or self.t(p.get('resumen')) or self.t(p.get('frase')) or self.t(p['rol'])
+        desc = self.t(self.s.get('descripcion')) or self.t(p.get('resumen')) or self.t(p.get('frase')) or self.t(p.get('rol')) or self.t(p['nombre'])
         ld = {'@context': 'https://schema.org', '@type': 'ProfilePage', 'mainEntity': self.persona_ld()}
-        return self.pagina('index.html', f'{self.t(p["nombre"])}, {self.t(p["rol"])}', recorta(desc), cuerpo, pl, ld)
+        return self.pagina('index.html', ', '.join(x for x in (self.t(p['nombre']), self.t(p.get('rol'))) if x), recorta(desc), cuerpo, pl, ld)
 
     def proyecto(self, p):
         ruta = f'proyectos/{p["id"]}.html'
@@ -315,11 +375,13 @@ class Sitio:
     def llms(self):
         """Resumen en texto para asistentes de IA. Solo repite lo que ya se ve en la web."""
         p, o = self.p, []
-        o += [f'# {self.t(p["nombre"])}', '', f'> {self.t(p["rol"])}. {self.t(p.get("resumen"))}'.strip(), '']
+        o += [f'# {self.t(p["nombre"])}', '', '> ' + '. '.join(str(x) for x in (self.t(p.get('rol')), self.t(p.get('resumen'))) if x), '']
         if self.t(p.get('disponible')):
             o += [str(self.t(p['disponible'])), '']
         for k, fn in (('proyectos', lambda x: f'- {self.t(x["nombre"])}: {self.t(x.get("resumen"))}'), ('skills', lambda x: f'- {self.t(x["nombre"])}: {self.t(x.get("que_hace"))} {x.get("enlace", "")}'),
-                      ('experiencia', lambda x: f'- {self.t(x["puesto"])}, {self.t(x.get("empresa"))} ({self.t(x.get("desde"))} a {self.t(x.get("hasta")) or self.w("actual")})'),
+                      ('experiencia', lambda x: f'- {self.t(x["puesto"])}, {self.t(x.get("empresa"))} ({html.unescape(self.cuando(x))})'),
+                      ('habilidades', lambda x: f'- {self.t(x.get("grupo"))}: {", ".join(str(self.t(i)) for i in x.get("lista") or [])}'),
+                      ('educacion', lambda x: f'- {self.t(x["titulo"])}, {self.t(x.get("entidad"))}'), ('idiomas', lambda x: f'- {self.t(x["idioma"])}: {self.t(x.get("nivel"))}'),
                       ('cursos', lambda x: f'- {self.t(x["nombre"])}, {self.t(x.get("entidad"))}')):
             if self.lista(k):
                 o += [f'## {self.w(k)}', ''] + [fn(x).strip() for x in self.lista(k)] + ['']
@@ -331,6 +393,8 @@ class Sitio:
         web = self.raiz / 'web'
         base = (web / 'base.css').read_text(encoding='utf-8')
         est = (web / 'estilos' / f'{self.estilo}.css').read_text(encoding='utf-8')
+        if self.plantilla in ORIGINALES:
+            est += (web / 'originales.css').read_text(encoding='utf-8')
         caras = ''
         for f in sorted((web / 'fuentes').glob('*.css')):
             t = f.read_text(encoding='utf-8')
@@ -354,6 +418,8 @@ class Sitio:
         """Devuelve {ruta: texto o archivo de origen} sin escribir nada."""
         s = self.salida
         s['sitio.css'], s['sitio.js'] = self.css(), (self.raiz / 'web/sitio.js').read_text(encoding='utf-8')
+        if self.plantilla in ORIGINALES:
+            s['sitio.js'] += (self.raiz / 'web/originales.js').read_text(encoding='utf-8')
         letra = e(str(self.t(self.p['nombre'], self.idiomas[0]))[:1].upper())
         s['icono.svg'] = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#1b1b19"/><text x="32" y="45" font-family="system-ui,sans-serif" font-size="38" font-weight="700" text-anchor="middle" fill="#fff">{letra}</text></svg>\n'
         rutas = []
@@ -426,7 +492,7 @@ def imagen(raiz='.'):
     frase = s.x((s.d.get('ia') or {}).get('postura')) if s.plantilla == 'casos' else ''
     h = (f'<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="{(raiz / "docs/sitio.css").as_uri()}"><style>html,body{{min-height:0;overflow:hidden;background:var(--fondo)}}'
          f'main{{height:100vh;padding:64px 80px 24px;display:grid;align-content:space-between;border-top:28px solid var(--acento)}}h1{{font-size:{78 if len(frase or s.x(s.p.get("frase"))) < 70 else 58}px;max-width:960px}}p{{font-size:34px;line-height:1.3;color:var(--texto)}}</style>'
-         f'<main><h1>{frase or s.x(s.p.get("frase")) or s.x(s.p["rol"])}</h1><p><strong>{s.x(s.p["nombre"])}</strong><br>{s.x(s.p["rol"])}</p></main>')
+         f'<main><h1>{frase or s.x(s.p.get("frase")) or s.x(s.p.get("rol"))}</h1><p><strong>{s.x(s.p["nombre"])}</strong><br>{s.x(s.p.get("rol"))}</p></main>')
     (raiz / 'img').mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
         f = Path(tmp) / 'tarjeta.html'

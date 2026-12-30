@@ -1,5 +1,5 @@
 """python3 -m unittest discover -s pruebas"""
-import copy, importlib.util, json, re, shutil, subprocess, sys, tempfile, unittest
+import copy, importlib.util, json, re, shutil, subprocess, sys, tempfile, unittest, zipfile
 from pathlib import Path
 
 R = Path(__file__).resolve().parent.parent
@@ -72,6 +72,36 @@ class Generador(Caso):
         self.assertEqual((h.count('Leer cómo lo hice'), h.count('Más detalles')), (1, 1))
         self.assertEqual(h.count('<strong>Vera Solís'), 0)
 
+    def test_la_ia_es_opcional(self):
+        for pl in C.PLANTILLAS:
+            self.c['sitio'].update(plantilla=pl, bloques=[b for b in C.BLOQUES if not b.startswith('ia')])
+            self.haz()
+            todo = ''.join(f.read_text(encoding='utf-8') for f in (self.d / 'docs').rglob('*') if f.suffix in ('.html', '.txt'))
+            for x in ('Cómo trabajo con IA', 'Delegué en la IA', 'Qué hice yo', 'respondo por cada línea', 'href="#ia"'):
+                self.assertNotIn(x, todo, pl)
+        self.c['sitio']['bloques'] = ['persona']
+        with self.assertRaises(C.ErrorDeContenido):
+            self.haz()
+
+    def test_solo_el_nombre_es_obligatorio(self):
+        for pl in C.PLANTILLAS:
+            for bl in (None, []):
+                self.c = {'sitio': {'plantilla': pl}, 'persona': {'nombre': 'Ana'}} | ({} if bl is None else {'sitio': {'plantilla': pl, 'bloques': bl}})
+                self.haz()
+                self.assertIn('Ana</h1>' if pl != 'hilo' else '<h1>Ana', self.lee(), pl)
+                self.assertNotIn('None', self.lee(), pl)
+
+    def test_bloques_en_el_orden_elegido(self):
+        self.c['habilidades'], self.c['idiomas'] = [{'grupo': 'Datos', 'lista': ['SQL']}], [{'idioma': 'Inglés', 'nivel': 'B1'}]
+        for pl in C.PLANTILLAS:
+            self.c['sitio'].update(plantilla=pl, bloques=['idiomas', 'experiencia', 'habilidades'])
+            self.haz()
+            h = self.lee()
+            self.assertTrue(h.index('id="idiomas"') < h.index('id="experiencia"') < h.index('id="habilidades"'), pl)
+            for x in ('Rutas de reparto', 'id="cursos"', 'id="skills"'):
+                self.assertNotIn(x, h + self.lee('llms.txt'), pl)
+            self.assertFalse(list((self.d / 'docs').glob('proyectos/*.html')))
+
     def test_datos_estructurados(self):
         self.c['persona']['resumen'] = 'a </script><b>'
         self.haz()
@@ -128,7 +158,7 @@ class Mapa(Caso):
     def setUp(self):
         super().setUp()
         subprocess.run(['git', 'init', '-q', str(self.d)], check=True)
-        (self.d / 'portafolio.md').write_text('# Mapa\n\n## Dónde está cada cosa\n- Todo: `contenido.json`\n\n## Publicar\n`no/cuenta.txt`\n', encoding='utf-8')
+        (self.d / 'portafolio.md').write_text('# Mapa\n\n## Dónde está cada cosa\n- Todo: `contenido.json`, bloques en `sitio.bloques`\n\n## Publicar\n`no/cuenta.txt`\n', encoding='utf-8')
 
     def test_en_orden(self):
         self.assertEqual(P.mapa(self.d), [])
@@ -172,6 +202,59 @@ class Mapa(Caso):
         self.assertIn('No pude leer cv.pdf', t)
         self.assertIn('No pude leer x.dat', t)
         self.assertIn('otra copia', t)
+
+
+class Leer(Caso):
+    CV = """Ana Ruiz
+Cédula: 1.020.304.050 | Fecha de nacimiento: 3/4/1995 | Estado civil: soltera
+Calle 10 # 20-30, Bogotá | +57 324 000 1122 | ana@ejemplo.dev | github.com/ana
+
+PERFIL PROFESIONAL
+Desarrolladora backend con experiencia en datos.
+
+EXPERIENCIA
+Desarrolladora, [Tu startup / empresa], 2022 a 2024. Reduje 350 000 consultas.
+
+HABILIDADES TÉCNICAS
+Python, SQL
+
+REFERENCIAS
+Carlos Gómez, 310 000 0000
+"""
+
+    def corre(self, *a):
+        return subprocess.run([sys.executable, '-B', str(R / 'portafolio.py'), *map(str, a)], capture_output=True, text=True)
+
+    def test_leer(self):
+        (self.d / 'cv.txt').write_text(self.CV, encoding='utf-8')
+        x = ''.join(f'<w:p><w:r><w:t>{C.e(z)}</w:t></w:r></w:p>' for z in self.CV.split('\n'))
+        with zipfile.ZipFile(self.d / 'cv.docx', 'w') as z:
+            z.writestr('word/document.xml', f'<w:document><w:body>{x}</w:body></w:document>')
+        for f in ('cv.txt', 'cv.docx'):
+            t = self.corre('leer', self.d / f).stdout
+            for malo in ('1.020', '1995', 'soltera', 'Calle 10', '324 000', 'Carlos', '310 000'):
+                self.assertNotIn(malo, t, f)
+            for bueno in ('ana@ejemplo.dev', 'github.com/ana', '2022 a 2024', '350 000 consultas', 'sin rellenar en el CV: [Tu startup / empresa]'):
+                self.assertIn(bueno, t, f)
+            self.assertIn('Bloques con contenido: resumen, experiencia, habilidades\n', t)
+
+    def test_leer_lo_que_no_se_puede(self):
+        (self.d / 'a.txt').write_text('hola')
+        (self.d / 'b.docx').write_text('no es un zip')
+        (self.d / 'c.xyz').write_text('x')
+        for f in ('a.txt', 'b.docx', 'c.xyz', 'nada.pdf'):
+            r = self.corre('leer', self.d / f)
+            self.assertEqual((r.returncode, 'Traceback' in r.stderr), (1, False), f)
+
+    def test_elegir_bloques(self):
+        self.haz()
+        self.assertEqual(self.corre('bloques', self.d, 'experiencia', 'proyectos').returncode, 0)
+        d = json.loads((self.d / 'contenido.json').read_text(encoding='utf-8'))
+        self.assertEqual((d['sitio']['bloques'], len(d['cursos'])), (['experiencia', 'proyectos'], 2))
+        self.assertIn('oculto    cursos (2)', self.corre('bloques', self.d).stdout)
+        self.assertEqual(self.corre('bloques', self.d, 'inventado').returncode, 1)
+        self.corre('bloques', self.d, 'todos')
+        self.assertNotIn('bloques', json.loads((self.d / 'contenido.json').read_text(encoding='utf-8'))['sitio'])
 
 
 class Revisar(Caso):
