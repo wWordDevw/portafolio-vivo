@@ -240,13 +240,18 @@ Carlos Gómez, 310 000 0000
 
     def test_otros_formatos_de_datos_personales(self):
         malos = {'612 345 678': 'Madrid | 612 345 678 | a@b.es', '612 34 56 78': 'Madrid · 612 34 56 78', '5512345678': 'Cel. 5512345678', '91 1234': 'x | +54 9 11 5555 1234 | y', '4567 8901': 'x | +56 9 4567 8901', '12345678Z': 'DNI: 12345678Z', 'X1234567L': 'NIE X1234567L',
-                 'GOMC900514HDFLRR09': 'GOMC900514HDFLRR09', '1990': 'Date of birth: May 14, 1990', '14 de mayo': 'Nacido el 14 de mayo de 1990', '1995-04-03': 'DOB: 1995-04-03', 'Alcalá': 'Calle Alcalá 45, Madrid', '10203040': 'C.C. No. 10203040', '3 de abril': 'F. nacimiento: 3 de abril de 1991'}
+                 'GOMC900514HDFLRR09': 'GOMC900514HDFLRR09', '1990': 'Date of birth: May 14, 1990', '14 de mayo': 'Nacido el 14 de mayo de 1990', '1995-04-03': 'DOB: 1995-04-03', 'Alcalá': 'Calle Alcalá 45, Madrid', '10203040': 'C.C. No. 10203040', '3 de abril': 'F. nacimiento: 3 de abril de 1991', '304': 'CC1020304050', '5678Z': 'DNI12345678Z', '050': 'Cédula: 1,020,304,050', '1992': 'Nacida en Cali, Colombia, el 3 de abril de 1992', '2001': 'Born: March 5, 2001', '1122': 'Tel3240001122', '3333': 'Tel: 324,000,3333', 'GOMC900514AB1': 'GOMC900514AB1'}
         for malo, linea in malos.items():
             (self.d / 'x.txt').write_text(linea + '\nEXPERIENCIA\nDesarrolladora en Faro de 2019 a 2023, con 250 000 usuarios y 1.200.000 consultas diarias en producción.\nREFERENCIAS\n[Pedro Gil 77]\n', encoding='utf-8')
             t = self.corre('leer', self.d / 'x.txt').stdout
             self.assertNotIn(malo, t, linea)
             self.assertNotIn('Pedro', t)
             self.assertIn('de 2019 a 2023, con 250 000 usuarios y 1.200.000 consultas', t)
+
+    def test_no_se_lleva_lo_que_no_es_personal(self):
+        t = 'Implementé RFC 7231 y RFC 9110. We run 5 teams. Python 3.12, 99,95 % de disponibilidad. Reduje de 1200 a 300 ms en 2023-2024. ISO 27001. v2.10.3'
+        (self.d / 'x.txt').write_text('EXPERIENCIA\n' + t + '\n', encoding='utf-8')
+        self.assertIn(t, self.corre('leer', self.d / 'x.txt').stdout)
 
     def test_lo_oculto_no_se_publica(self):
         for pl in C.PLANTILLAS:

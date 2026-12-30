@@ -8,33 +8,76 @@ Una skill para que tu portafolio de desarrollo no se quede viejo. Le dices «añ
 
     git clone https://github.com/wWordDevw/portafolio-vivo.git ~/.claude/skills/portafolio-vivo
 
-Abre una sesión nueva y pídelo con tus palabras:
+Abre una sesión nueva. Necesita Python 3.9 o más nuevo. Para leer hojas de vida en PDF hace falta además `pdftotext` (paquete `poppler-utils`) o `pypdf`; con Word y texto no hace falta nada.
 
-> Añade este proyecto a mi portafolio.
+## Cómo se usa
 
-> Créame un portafolio, aquí está mi hoja de vida.
+Se lo pides a Claude con tus palabras. No hay comandos que aprender.
 
-> ¿Qué le falta a mi portafolio para que me encuentren en Google?
+### Crear tu portafolio desde tu hoja de vida
 
-Necesita Python 3.9 o más nuevo.
+> Créame un portafolio con mi hoja de vida, está en ~/Documentos/cv.pdf. Busco trabajo remoto.
 
-## Qué hace
+1. **Lee tu CV** (PDF, Word, ODT o texto) y quita teléfono, documento, dirección, nacimiento y referencias.
+2. **Te propone los bloques** que tienen contenido: proyectos, experiencia, habilidades, educación, cursos, idiomas… Tú quitas, añades o cambias el orden. Solo el nombre es obligatorio.
+3. **Te hace pocas preguntas** sobre tu mejor trabajo: qué hiciste y cómo sabes que funciona.
+4. **Te enseña dos o tres diseños** con tus textos para que elijas.
+5. **Lo monta y lo revisa.** Se publica cuando tú digas.
 
-- **Conecta:** lee tu portafolio una vez, con la tecnología que tenga, y guarda un mapa para las siguientes.
-- **Añade:** saca los datos de la fuente y pregunta solo lo que no puede saber.
-- **Lee tu hoja de vida** en PDF, Word o texto, quita los datos personales y propone los bloques que tienen contenido. Tú eliges cuáles se ven y en qué orden.
-- **Crea:** ocho plantillas, tres de ellas con una idea propia, y seis estilos que leen el mismo archivo de contenido. Cambias de aspecto sin reescribir nada.
-- **Revisa:** buscadores, enlaces rotos, imágenes e idiomas, en una carpeta o en una dirección publicada.
+### Mantener el que ya tienes
 
-Si quieres enseñar cómo trabajas con IA, cada proyecto puede contar tres cosas: **qué decidiste, qué delegaste en la IA y cómo lo comprobaste**. Es opcional y ningún bloque es obligatorio.
+Sirve con cualquier tecnología. Abre Claude Code en la carpeta de tu portafolio y dile:
 
-## Usarla sin la skill
+> Añade el curso que acabo de terminar.
 
-    python3 portafolio.py nuevo ../mi-portafolio
-    python3 portafolio.py leer hoja-de-vida.pdf
-    cd ../mi-portafolio && python3 construir.py
+> Sube este proyecto a mi portafolio: ~/proyectos/rutas
 
-Los campos están en [guias/contenido.md](guias/contenido.md). El sitio sale en `docs/`, listo para GitHub Pages o Vercel.
+> Pon experiencia antes que proyectos y quita los idiomas.
+
+La primera vez lee el repositorio y guarda un mapa en `portafolio.md`, para no tener que estudiarlo de nuevo.
+
+### Revisar que te encuentren
+
+> ¿Qué le falta a mi portafolio para salir en Google? Es https://tu-sitio.dev
+
+Mira buscadores, enlaces rotos, imágenes e idiomas, y dice qué corregir.
+
+### Enseñar cómo trabajas con IA
+
+Es opcional y te pregunta antes. Cada proyecto puede contar **qué decidiste, qué delegaste en la IA y cómo lo comprobaste**.
+
+## Diseños
+
+| Plantilla | Para qué |
+|---|---|
+| `hilo` | Una línea recorre tu trayectoria; se divide entre tú y la IA, y se une al comprobar |
+| `galeria` | Se recorre de lado, con un cartel gigante por proyecto |
+| `plano` | Cada proyecto se despieza en sus tecnologías, con notas a mano |
+| `ficha` | Buscar empleo: experiencia primero y una luz que sigue el cursor |
+| `servicios` | Buscar clientes: qué resuelves y cómo contactarte |
+| `casos` | Contar pocos proyectos a fondo |
+| `taller` | Publicar herramientas o skills |
+| `una-hoja` | Solo texto, en una columna |
+
+Se combinan con seis estilos: `minimalismo`, `editorial`, `suizo`, `organico`, `dark-tech` y `neobrutalismo`. Cambias de diseño sin reescribir nada.
+
+## Usarla desde la terminal
+
+También funciona sin Claude:
+
+    python3 portafolio.py leer cv.pdf                                  # texto del CV, sin datos personales
+    python3 portafolio.py nuevo ../mi-portafolio                       # crea la carpeta
+    # escribe tus datos en ../mi-portafolio/contenido.json
+    python3 portafolio.py bloques ../mi-portafolio proyectos contacto  # elige qué se ve y en qué orden
+    python3 portafolio.py opciones ../mi-portafolio ../opciones hilo:dark-tech galeria:suizo
+    python3 ../mi-portafolio/construir.py                              # genera el sitio en docs/
+    python3 portafolio.py revisar ../mi-portafolio/docs
+
+Los campos de `contenido.json` están en [guias/contenido.md](guias/contenido.md). La carpeta `docs/` se publica tal cual en GitHub Pages o Vercel.
+
+## Tus datos
+
+Todo ocurre en tu equipo y la herramienta no envía tu CV a ningún servicio; lo lee Claude, como cualquier archivo que le pidas abrir. El filtro reconoce los formatos habituales, no todos: repasa el texto antes de publicar.
 
 ## Probar los cambios
 
