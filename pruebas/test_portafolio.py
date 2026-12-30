@@ -149,6 +149,21 @@ class Mapa(Caso):
         self.assertTrue(any('git ya sigue' in m for m in P.mapa(self.d)))
 
 
+    def test_privado_disfrazado(self):
+        (self.d / P.PRIVADO).write_text('- Café Ñandú\n', encoding='utf-8')
+        for n, t in (('a.html', 'Caf&eacute; &Ntilde;and&uacute;'), ('b.json', json.dumps('Café Ñandú')), ('c.txt', 'Cafe\u0301\n  N\u0303andu\u0301'), ('d.md', '[x](https://x.co/caf%C3%A9%20%C3%B1and%C3%BA)'), ('café-ñandú.svg', 'x')):
+            (self.d / n).write_text(t, encoding='utf-8')
+            self.assertEqual(len([m for m in P.mapa(self.d) if 'GRAVE' in m]), 1, n)
+            (self.d / n).unlink()
+        (self.d / 'cv.pdf').write_bytes(b'%PDF-1.4')
+        (self.d / 'copia').mkdir()
+        (self.d / 'copia' / P.PRIVADO).write_text('- x')
+        (self.d / '.gitignore').write_text('/' + P.PRIVADO)
+        t = '\n'.join(P.mapa(self.d))
+        self.assertIn('No pude leer cv.pdf', t)
+        self.assertIn('otra copia', t)
+
+
 class Revisar(Caso):
     def test_ejemplo_solo_pide_la_imagen(self):
         self.haz()

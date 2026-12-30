@@ -6,12 +6,13 @@
   python3 portafolio.py mapa ../mi-portafolio                           comprueba portafolio.md y los datos reservados
   python3 portafolio.py revisar ../mi-portafolio/docs                   revisa SEO, enlaces e imágenes (carpeta o http://...)
   python3 portafolio.py mirar ../mi-portafolio/docs/index.html ../capturas  capturas de ordenador y móvil (necesita Chrome)"""
-import argparse, html, json, re, shutil, subprocess, sys, tempfile, urllib.error, urllib.request
+import argparse, html, json, re, shutil, subprocess, sys, tempfile, unicodedata, urllib.error, urllib.request
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urldefrag, urljoin, urlsplit
 
 AQUI = Path(__file__).resolve().parent
+OPACOS = {'.pdf', '.doc', '.docx', '.xls', '.xlsx', '.ppt', '.pptx', '.zip', '.gz', '.7z'}
 MAPA, PRIVADO = 'portafolio.md', 'portafolio.privado.md'
 
 
@@ -69,6 +70,14 @@ def git(d, *a):
     return subprocess.run(['git', '-C', str(d), *a], capture_output=True, text=True)
 
 
+def llano(t):
+    """Mismo texto aunque venga con entidades HTML, \\u00e9, %20, tildes sueltas, mayúsculas o saltos de línea."""
+    t = re.sub(r'\\u([0-9a-fA-F]{4})', lambda m: chr(int(m.group(1), 16)), html.unescape(t))
+    if '%' in t:
+        t = unquote(t)
+    return re.sub(r'[\s_\u00ad\u200b-]+', ' ', unicodedata.normalize('NFKC', t).casefold())
+
+
 def mapa(carpeta):
     """Lista de problemas: rutas del mapa que ya no existen y datos reservados al alcance de git."""
     d, mal = Path(carpeta).resolve(), []
@@ -95,12 +104,19 @@ def mapa(carpeta):
     else:
         archivos = [x for x in d.rglob('*') if x.is_file() and not {'node_modules', '.git'} & set(x.parts)]
     for a in archivos:
-        if a.name == PRIVADO or not a.is_file() or a.stat().st_size > 3_000_000:
+        if a == p or not a.is_file():
             continue
-        t = a.read_bytes().decode('utf-8', 'ignore').casefold()
+        rel = a.relative_to(d)
+        if a.name == PRIVADO:
+            mal.append(f'GRAVE: hay otra copia de los datos reservados en {rel}')
+            continue
+        crudo = a.read_bytes() if a.stat().st_size <= 20_000_000 else None
+        if terminos and (crudo is None or a.suffix.lower() in OPACOS):
+            mal.append(f'No pude leer {rel} por dentro: ábrelo y comprueba que no lleve datos reservados.')
+        t = llano(str(rel)) + ' \n ' + llano((crudo or b'').decode('utf-16' if (crudo or b'')[:2] in (b'\xff\xfe', b'\xfe\xff') else 'utf-8', 'ignore'))
         for i, x in enumerate(terminos, 1):
-            if re.search(r'(?<!\w)' + re.escape(x.casefold()) + r'(?!\w)', t):
-                mal.append(f'GRAVE: el dato reservado n.º {i} ({x}) aparece en {a.relative_to(d)}')
+            if re.search(r'(?<!\w)' + re.escape(llano(x).strip()) + r'(?!\w)', t):
+                mal.append(f'GRAVE: el dato reservado n.º {i} ({x}) aparece en {rel}')
     return mal
 
 
