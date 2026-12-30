@@ -70,13 +70,26 @@ def git(d, *a):
     return subprocess.run(['git', '-C', str(d), *a], capture_output=True, text=True)
 
 
-def llano(t):
-    """Mismo texto aunque venga con entidades HTML, \\u00e9, %20, tildes sueltas, mayúsculas o saltos de línea."""
+INVISIBLES = re.compile('[' + ''.join(re.escape(chr(i)) for i in range(sys.maxunicode + 1) if unicodedata.category(chr(i)) == 'Cf') + ']')
+
+
+def descifra(t):
+    """Quita entidades HTML, \\u00e9 y %20, y unifica tildes y mayúsculas."""
     t = re.sub(r'\\u([0-9a-fA-F]{4})', lambda m: chr(int(m.group(1), 16)), html.unescape(t))
     if '%' in t:
         t = unquote(t)
-    t = unicodedata.normalize('NFKC', t).casefold()
-    return re.sub(r'[\s_-]+', ' ', ''.join(c for c in t if unicodedata.category(c) != 'Cf'))
+    return unicodedata.normalize('NFKC', t).casefold()
+
+
+def llano(t, invisible=''):
+    """Texto comparable: sin caracteres invisibles (o cambiados por `invisible`) y con espacios simples."""
+    t = INVISIBLES.sub(invisible, descifra(t))
+    return re.sub(r'[\s_-]+', ' ', t)
+
+
+def lecturas(t):
+    """\\n escrito dentro de una cadena separa palabras; en una ruta de Windows no: se miran todas las lecturas."""
+    return '\n'.join(llano(x, i) for x in dict.fromkeys((t, re.sub(r'\\[nrtbf]', ' ', t))) for i in ('', ' '))
 
 
 def texto(crudo):
@@ -120,11 +133,17 @@ def mapa(carpeta):
         if a.name == PRIVADO:
             mal.append(f'GRAVE: hay otra copia de los datos reservados en {rel}')
             continue
-        t = texto(a.read_bytes()) if a.stat().st_size <= 20_000_000 else None
-        if t is None and terminos and a.suffix.lower() not in IMAGENES:
+        grande = a.stat().st_size > 20_000_000
+        crudo = b'' if grande else a.read_bytes()
+        t = texto(crudo)
+        if terminos and (grande or (t is None and a.suffix.lower() not in IMAGENES)):
             mal.append(f'No pude leer {rel} por dentro: ábrelo y comprueba que no lleve datos reservados.')
-        # \\n escrito dentro de una cadena separa palabras; en una ruta de Windows no, así que se miran las dos lecturas
-        t = '\n'.join([llano(str(rel)), llano(t or ''), llano(re.sub(r'\\[nrtbf]', ' ', t or '')), llano((t or '').replace('\u200b', ' '))])
+        if t is None:  # binario: se busca igual en lo que se deje leer, como los metadatos de una foto
+            t = ' '.join(crudo.decode(c, 'ignore') for c in ('utf-8', 'latin-1', 'utf-16-le', 'utf-16-be'))
+            t = llano(t + ' ' + crudo[1:].decode('utf-16-le', 'ignore'))
+        else:
+            t = lecturas(t)
+        t += '\n' + lecturas(str(rel))
         for i, x in enumerate(terminos, 1):
             if re.search(r'(?<!\w)' + re.escape(llano(x).strip()) + r'(?!\w)', t):
                 mal.append(f'GRAVE: el dato reservado n.º {i} ({x}) aparece en {rel}')
@@ -324,7 +343,7 @@ def main():
         for m in mal:
             print('-', m)
         if a.o == 'mapa' and (Path(a.carpeta) / PRIVADO).is_file():
-            print('Las imágenes no se leen: mira tú que no muestren datos reservados.')
+            print('De las imágenes solo se leen los metadatos sin comprimir: mira tú que no muestren datos reservados.')
         print(f'{len(mal)} avisos' + (f' en {n} páginas' if n is not None else '') + '.' if mal else 'Todo en orden' + (f' en {n} páginas' if n is not None else '') + '.')
         sys.exit(1 if mal else 0)
 
