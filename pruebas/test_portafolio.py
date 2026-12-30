@@ -1,0 +1,184 @@
+"""python3 -m unittest discover -s pruebas"""
+import copy, importlib.util, json, re, shutil, subprocess, sys, tempfile, unittest
+from pathlib import Path
+
+R = Path(__file__).resolve().parent.parent
+sys.dont_write_bytecode = True
+
+
+def carga(n, f):
+    s = importlib.util.spec_from_file_location(n, f)
+    m = importlib.util.module_from_spec(s)
+    s.loader.exec_module(m)
+    return m
+
+
+C, P = carga('construir', R / 'base/construir.py'), carga('portafolio', R / 'portafolio.py')
+EJEMPLO = json.loads((R / 'pruebas/ejemplo/contenido.json').read_text(encoding='utf-8'))
+
+
+class Caso(unittest.TestCase):
+    def setUp(self):
+        self.t = tempfile.TemporaryDirectory()
+        self.addCleanup(self.t.cleanup)
+        self.d = Path(self.t.name) / 'p'
+        shutil.copytree(R / 'base', self.d)
+        shutil.copytree(R / 'pruebas/ejemplo/img', self.d / 'img', dirs_exist_ok=True)
+        self.c = copy.deepcopy(EJEMPLO)
+
+    def haz(self):
+        (self.d / 'contenido.json').write_text(json.dumps(self.c), encoding='utf-8')
+        return C.construir(self.d)[1]
+
+    def lee(self, f='index.html'):
+        return (self.d / 'docs' / f).read_text(encoding='utf-8')
+
+
+class Generador(Caso):
+    def test_escapa_html(self):
+        self.c['proyectos'][0]['nombre'] = '<script>alert(1)</script>"x'
+        self.haz()
+        for f in ('index.html', 'proyectos/rutas-reparto.html'):
+            self.assertNotIn('<script>alert', self.lee(f))
+
+    def test_rechaza_enlaces_peligrosos(self):
+        for u in ('javascript:alert(1)', 'data:text/html,x', '//otro.com', '../secreto', 'JaVaScRiPt:x'):
+            self.c['proyectos'][0]['enlaces'] = [{'nombre': 'x', 'url': u}]
+            with self.assertRaises(C.ErrorDeContenido, msg=u):
+                self.haz()
+
+    def test_minimo_sin_bloques_vacios(self):
+        for pl in C.PLANTILLAS:
+            self.c = {'sitio': {'plantilla': pl}, 'persona': {'nombre': 'Ana', 'rol': 'Desarrolladora'}}
+            avisos = self.haz()
+            h = self.lee()
+            self.assertEqual(h.count('<h1'), 1, pl)
+            self.assertNotIn('<h2', h, pl)
+            self.assertNotIn('None', h)
+            self.assertTrue(any('sitio.url' in a for a in avisos))
+
+    def test_todas_las_plantillas_muestran_las_decisiones_o_enlazan(self):
+        for pl in C.PLANTILLAS:
+            self.c['sitio']['plantilla'] = pl
+            self.haz()
+            self.assertIn('proyectos/rutas-reparto.html', self.lee())
+        self.assertIn('Delegué en la IA', self.lee('proyectos/rutas-reparto.html'))
+
+    def test_no_promete_un_como_que_no_cuenta(self):
+        self.c['proyectos'] = [{'id': 'a', 'nombre': 'A', 'problema': 'x'}, {'id': 'b', 'nombre': 'B', 'ia': {'decidi': 'y'}}]
+        self.c['cursos'], self.c['ia'], self.c['persona']['frase'] = [], {}, ''
+        self.haz()
+        h = self.lee()
+        self.assertEqual((h.count('Leer cómo lo hice'), h.count('Más detalles')), (1, 1))
+        self.assertEqual(h.count('<strong>Vera Solís'), 0)
+
+    def test_datos_estructurados(self):
+        self.c['persona']['resumen'] = 'a </script><b>'
+        self.haz()
+        x = json.loads(re.search(r'ld\+json">(.*?)</script>', self.lee(), re.S).group(1))
+        self.assertEqual((x['@type'], x['mainEntity']['@type'], x['mainEntity']['name']), ('ProfilePage', 'Person', 'Vera Solís'))
+        self.assertEqual(len(x['mainEntity']['sameAs']), 2)
+
+    def test_idiomas_y_traduccion_que_falta(self):
+        self.c['persona']['rol'] = {'es': 'Desarrolladora'}
+        self.assertTrue(any('traducción a en' in a for a in self.haz()))
+        self.assertIn('<html lang="en">', self.lee('en/index.html'))
+        self.assertIn('hreflang="en" href="https://ejemplo.dev/portafolio/en/"', self.lee())
+
+    def test_repetible_y_respeta_lo_ajeno(self):
+        self.haz()
+        a = {f: f.read_bytes() for f in (self.d / 'docs').rglob('*') if f.is_file()}
+        (self.d / 'docs/CNAME').write_text('ejemplo.dev')
+        self.haz()
+        self.assertTrue(all(f.read_bytes() == b for f, b in a.items()))
+        self.c['proyectos'] = self.c['proyectos'][1:]
+        self.c['cursos'] = []
+        self.haz()
+        self.assertFalse((self.d / 'docs/proyectos/rutas-reparto.html').exists())
+        self.assertTrue((self.d / 'docs/CNAME').exists())
+
+    def test_no_pisa_un_docs_ajeno(self):
+        (self.d / 'docs').mkdir()
+        (self.d / 'docs/index.html').write_text('mío')
+        with self.assertRaises(C.ErrorDeContenido):
+            self.haz()
+        self.assertEqual(self.lee(), 'mío')
+
+    def test_errores_claros(self):
+        for cambia in (lambda c: c['proyectos'][1].update(id='rutas-reparto'), lambda c: c['proyectos'][0].update(id='Mal Id'), lambda c: c['cursos'][0].update(proyecto='nada'),
+                       lambda c: c['persona'].update(foto={'src': 'img/no.png', 'alt': 'x'}), lambda c: c['persona'].update(foto={'src': 'img/vera.svg'}), lambda c: c['sitio'].update(plantilla='x'), lambda c: c['sitio'].update(estilo='../x')):
+            self.c = copy.deepcopy(EJEMPLO)
+            cambia(self.c)
+            with self.assertRaises(C.ErrorDeContenido):
+                self.haz()
+
+    def test_oscuro_solo_donde_funciona(self):
+        self.c['sitio'].update(oscuro=True, estilo='suizo')
+        self.haz()
+        self.assertIn('prefers-color-scheme:dark', self.lee('sitio.css'))
+        self.c['sitio']['estilo'] = 'neobrutalismo'
+        self.assertTrue(any('oscura' in a for a in self.haz()))
+
+    def test_404_en_subcarpeta(self):
+        self.haz()
+        self.assertIn('href="/portafolio/sitio.css"', self.lee('404.html'))
+
+
+class Mapa(Caso):
+    def setUp(self):
+        super().setUp()
+        subprocess.run(['git', 'init', '-q', str(self.d)], check=True)
+        (self.d / 'portafolio.md').write_text('# Mapa\n\n## Dónde está cada cosa\n- Todo: `contenido.json`\n\n## Publicar\n`no/cuenta.txt`\n', encoding='utf-8')
+
+    def test_en_orden(self):
+        self.assertEqual(P.mapa(self.d), [])
+
+    def test_ruta_que_ya_no_existe(self):
+        (self.d / 'contenido.json').unlink()
+        self.assertIn('contenido.json', P.mapa(self.d)[0])
+
+    def test_privado(self):
+        f = self.d / P.PRIVADO
+        f.write_text('- Transportes Quintero\n- Ana\n', encoding='utf-8')
+        self.assertEqual(P.mapa(self.d), [])
+        (self.d / 'nota.md').write_text('para TRANSPORTES quintero; Banana no cuenta')
+        self.assertEqual(len([m for m in P.mapa(self.d) if 'nota.md' in m]), 1)
+        (self.d / '.gitignore').write_text('')
+        self.assertTrue(any('.gitignore' in m for m in P.mapa(self.d)))
+        subprocess.run(['git', '-C', str(self.d), 'add', P.PRIVADO], check=True)
+        self.assertTrue(any('git ya sigue' in m for m in P.mapa(self.d)))
+
+
+class Revisar(Caso):
+    def test_ejemplo_solo_pide_la_imagen(self):
+        self.haz()
+        n, mal = P.revisar(self.d / 'docs')
+        self.assertGreater(n, 5)
+        self.assertEqual({m.split(': ')[-1] for m in mal}, {'falta la imagen al compartir (og:image)'})
+
+    def test_detecta_roturas(self):
+        self.haz()
+        f = self.d / 'docs/index.html'
+        f.write_text(f.read_text().replace('</main>', '<a href="nada.html">x</a><a href="#nada">x</a><img src="img/vera.svg"><h1>otro</h1></main>').replace('<link rel="canonical"', '<link rel="x"'))
+        (self.d / 'docs/robots.txt').unlink()
+        t = '\n'.join(P.revisar(self.d / 'docs')[1])
+        for x in ('Enlace roto: nada.html', '#nada', 'sin alt', 'hay 2', 'canónico', 'robots.txt'):
+            self.assertIn(x, t)
+
+
+class Crear(Caso):
+    def test_nuevo_y_opciones(self):
+        n, o = Path(self.t.name) / 'n', Path(self.t.name) / 'o'
+        P.nuevo(n)
+        self.assertTrue((n / 'construir.py').is_file())
+        with self.assertRaises(SystemExit):
+            P.nuevo(n)
+        self.haz()
+        (self.d / P.PRIVADO).write_text('- x')
+        P.opciones(self.d, o, ['casos:suizo', 'ficha:editorial'])
+        self.assertTrue((o / 'B/docs/index.html').is_file())
+        self.assertFalse(list(o.rglob(P.PRIVADO)))
+
+
+if __name__ == '__main__':
+    unittest.main()

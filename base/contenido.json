@@ -1,0 +1,11 @@
+{
+  "sitio": {"url": "", "plantilla": "casos", "estilo": "minimalismo", "idiomas": ["es"], "oscuro": false},
+  "persona": {"nombre": "Tu nombre", "rol": "Lo que haces", "frase": "", "resumen": "", "lugar": "", "disponible": "", "correo": "", "enlaces": []},
+  "ia": {"postura": "", "flujo": []},
+  "proyectos": [],
+  "skills": [],
+  "experiencia": [],
+  "cursos": [],
+  "servicios": [],
+  "notas": []
+}

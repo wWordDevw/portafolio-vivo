@@ -1,0 +1,9 @@
+/* Neobrutalismo: Brutalismo con color, orden y humor. */
+:root{
+  --fondo:#fff6e0;--fondo-2:#ffd84d;--superficie:#ffffff;--texto:#111111;--texto-2:#3a3a3a;--acento:#ff6b9d;--sobre-acento:#111111;--acento-2:#4dd4ff;--borde:#111111;--enlace:#111111;--error:#b3261e;
+  --inv-fondo:#111111;--inv-superficie:#292929;--inv-texto:#ffffff;--inv-borde:#757575;--inv-texto-2:#cfcfcf;--inv-acento:#ff6b9d;--inv-sobre-acento:#111111;--inv-enlace:#ff6b9d;
+  --letra-titulo:"Space Grotesk",system-ui,sans-serif;
+  --letra:"Space Grotesk",system-ui,sans-serif;
+  --radio:10px;--radio-boton:8px;--grosor:3px;--sombra:7px 7px 0 #111;--sombra-flota:12px 12px 0 #111;--h1:clamp(2.6rem,6.6vw,5.4rem);--enlace:#111;
+}
+.boton{box-shadow:4px 4px 0 #111;border-color:#111}.boton:hover{filter:none;transform:translate(2px,2px);box-shadow:2px 2px 0 #111}.boton:active{transform:translate(4px,4px);box-shadow:none}.boton--texto{box-shadow:none;border-color:transparent}.tarjeta:nth-child(3n+2){background:#c9f2ff}.tarjeta:nth-child(3n+3){background:#d9ffb8}.icono{background:var(--acento)}.campo :is(input,textarea,select){border-color:#111}.etiqueta{background:#ffd84d}.pestanas button{border-color:#111}.seccion--inversa .boton,.seccion--inversa .tarjeta{box-shadow:none}

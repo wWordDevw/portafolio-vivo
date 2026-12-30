@@ -1,0 +1,9 @@
+/* Oscuro técnico: Oscuro, preciso y con luces puntuales. */
+:root{color-scheme:dark;
+  --fondo:#08090a;--fondo-2:#0f1012;--superficie:#131417;--texto:#f4f5f8;--texto-2:#a2a6b0;--acento:#7c86f5;--sobre-acento:#08090a;--acento-2:#3ecf8e;--borde:#2a2c32;--enlace:#7c86f5;--error:#ff8a80;
+  --inv-superficie:#131417;--inv-texto:#f4f5f8;--inv-texto-2:#a2a6b0;--inv-acento:#7c86f5;--inv-sobre-acento:#08090a;--inv-borde:#2a2c32;--inv-fondo:#0f1012;--inv-enlace:#7c86f5;
+  --letra-titulo:"Inter",system-ui,sans-serif;
+  --letra:"Inter",system-ui,sans-serif;
+  --radio:12px;--radio-boton:8px;--peso-titulo:600;--ajuste-titulo:-.035em;--sombra:inset 0 1px 0 rgba(255,255,255,.06);--sombra-flota:0 0 0 1px #2a2c32,0 40px 90px rgba(0,0,0,.8);--trama:none;
+}
+body{background:radial-gradient(70vw 50vh at 50% -10%,rgba(124,134,245,.22),transparent 70%),var(--fondo)}.barra{background:rgba(8,9,10,.88)}.tarjeta{background:linear-gradient(#16171b,#101114)}.tarjeta:hover{border-color:#4a4e78}.imagen{background:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px) 0 0/100% 28px,linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px) 0 0/28px 100%,#0f1013}.icono{background:#1b1d29;color:#aab1ff}

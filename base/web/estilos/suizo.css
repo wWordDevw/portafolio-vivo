@@ -1,0 +1,9 @@
+/* Estilo suizo: La retícula y la tipografía hacen todo el trabajo. */
+:root{
+  --fondo:#ffffff;--fondo-2:#f2f2f0;--superficie:#ffffff;--texto:#111111;--texto-2:#505050;--acento:#d6001c;--sobre-acento:#ffffff;--acento-2:#111111;--borde:#111111;--enlace:#d6001c;--error:#b3261e;
+  --inv-fondo:#111111;--inv-superficie:#292929;--inv-texto:#ffffff;--inv-borde:#757575;--inv-texto-2:#cfcfcf;--inv-acento:#e87080;--inv-sobre-acento:#111111;--inv-enlace:#e87080;
+  --letra-titulo:"Inter",system-ui,sans-serif;
+  --letra:"Inter",system-ui,sans-serif;
+  --radio:0px;--radio-boton:0px;--peso-titulo:800;--ajuste-titulo:-.045em;--alto-titulo:.96;--ancho:1320px;--h1:clamp(2.6rem,7vw,6rem);
+}
+.barra{border-bottom:2px solid #111}.marca{letter-spacing:-.04em}.tarjeta{border-width:2px 0 0;padding-inline:0;background:none}.seccion--suave .tarjeta{background:none}.icono{border:0;background:none;color:var(--acento);font-weight:800;font-size:1.6rem;justify-items:start}.etiqueta{border-radius:0}.apertura .imagen{background:var(--acento)}

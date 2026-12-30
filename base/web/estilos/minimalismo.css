@@ -1,0 +1,9 @@
+/* Minimalismo: Queda solo lo necesario; el espacio ordena. */
+:root{
+  --fondo:#fbfbf9;--fondo-2:#f4f4f0;--superficie:#fbfbf9;--texto:#1b1b19;--texto-2:#5e5e58;--acento:#1b1b19;--sobre-acento:#fbfbf9;--acento-2:#8a8a80;--borde:#deded6;--enlace:#1b1b19;--error:#b3261e;
+  --inv-fondo:#1b1b19;--inv-superficie:#323230;--inv-texto:#ffffff;--inv-borde:#7b7b7a;--inv-texto-2:#d1d1d1;--inv-acento:#9b9b9b;--inv-sobre-acento:#1b1b19;--inv-enlace:#9b9b9b;
+  --letra-titulo:"Figtree",sans-serif;
+  --letra:"Figtree",sans-serif;
+  --radio:2px;--radio-boton:2px;--peso-titulo:500;--aire:clamp(72px,13vw,180px);--ancho:980px;--hueco:clamp(20px,3vw,40px);--trama:none;
+}
+.tarjeta{border:0;padding:0;background:none}.tarjeta .icono{display:none}.dialogo .tarjeta,.acceso-caja{padding:0}.barra{border:0}.seccion--suave{background:none}.imagen{border:0}.etiqueta{border-color:transparent;padding-inline:0}

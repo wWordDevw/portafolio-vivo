@@ -1,0 +1,10 @@
+/* Orgánico: Formas y colores de la naturaleza. */
+:root{
+  --fondo:#f5f1e6;--fondo-2:#e6ecd9;--superficie:#fffdf6;--texto:#26331f;--texto-2:#55614a;--acento:#47692f;--sobre-acento:#ffffff;--acento-2:#b9652f;--borde:#cfd6bb;--enlace:#47692f;--error:#b3261e;
+  --inv-fondo:#26331f;--inv-superficie:#3c4735;--inv-texto:#ffffff;--inv-borde:#81897d;--inv-texto-2:#d4d6d2;--inv-acento:#a9b89d;--inv-sobre-acento:#26331f;--inv-enlace:#a9b89d;
+  --letra-titulo:"Fraunces",Georgia,serif;
+  --letra:"Nunito",sans-serif;
+  --radio:30px;--radio-boton:99px;--peso-titulo:500;--trama:none;--sombra:none;--sombra-flota:0 30px 70px rgba(38,51,31,.35);
+}
+.imagen{border:0;border-radius:58% 42% 47% 53%/46% 55% 45% 54%;background:radial-gradient(circle at 36% 36%,#d98f4e 0 17%,transparent 17.5%),radial-gradient(circle at 64% 60%,#7f9e5a 0 24%,transparent 24.5%),#c3d1a4}.tarjeta .imagen{border-radius:30px 60px 34px 52px}.icono{border:0;background:#d8e3c0;border-radius:58% 42% 50% 50%}.seccion--suave{border-radius:clamp(30px,8vw,110px) 0 clamp(30px,8vw,110px) 0}.tarjeta{border-radius:34px 34px 34px 10px}
+.foto,.caso .imagen,.detalle .imagen{border-radius:30px 60px 34px 52px}.seccion--suave{border-radius:clamp(20px,5vw,70px) 0 clamp(20px,5vw,70px) 0}

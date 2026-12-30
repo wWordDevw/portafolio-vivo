@@ -1,0 +1,304 @@
+#!/usr/bin/env python3
+"""Herramientas de la skill Portafolio vivo.
+  python3 portafolio.py nuevo ../mi-portafolio                          crea un portafolio vacío
+  python3 portafolio.py opciones ../mi-portafolio ../opciones casos:suizo ficha:editorial
+                                                                        compara diseños con el contenido real
+  python3 portafolio.py mapa ../mi-portafolio                           comprueba portafolio.md y los datos reservados
+  python3 portafolio.py revisar ../mi-portafolio/docs                   revisa SEO, enlaces e imágenes (carpeta o http://...)
+  python3 portafolio.py mirar ../mi-portafolio/docs/index.html ../capturas  capturas de ordenador y móvil (necesita Chrome)"""
+import argparse, html, json, re, shutil, subprocess, sys, tempfile, urllib.error, urllib.request
+from html.parser import HTMLParser
+from pathlib import Path
+from urllib.parse import unquote, urldefrag, urljoin, urlsplit
+
+AQUI = Path(__file__).resolve().parent
+MAPA, PRIVADO = 'portafolio.md', 'portafolio.privado.md'
+
+
+def vacia(d):
+    d = Path(d).resolve()
+    if d.exists() and (not d.is_dir() or any(x.name != '.git' for x in d.iterdir())):
+        sys.exit(f'{d} ya tiene archivos; elige una carpeta nueva.')
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def nuevo(destino):
+    d = vacia(destino)
+    shutil.copytree(AQUI / 'base', d, dirs_exist_ok=True, ignore=shutil.ignore_patterns('__pycache__'))
+    (d / 'img').mkdir(exist_ok=True)
+    print(f'Listo en {d}\nEscribe contenido.json y ejecuta: python3 construir.py')
+
+
+def opciones(origen, destino, pares):
+    origen, d = Path(origen).resolve(), vacia(destino)
+    if any(':' not in p for p in pares):
+        sys.exit('Cada opción se escribe plantilla:estilo, por ejemplo casos:suizo')
+    c, partes = json.loads((origen / 'contenido.json').read_text(encoding='utf-8')), []
+    for i, par in enumerate(pares):
+        letra, (pl, es) = chr(65 + i), par.split(':', 1)
+        shutil.copytree(origen, d / letra, ignore=shutil.ignore_patterns('docs', '.git', 'node_modules', '__pycache__', PRIVADO))
+        c.setdefault('sitio', {}).update(plantilla=pl, estilo=es)
+        (d / letra / 'contenido.json').write_text(json.dumps(c, ensure_ascii=False, indent=2), encoding='utf-8')
+        r = subprocess.run([sys.executable, str(d / letra / 'construir.py')], capture_output=True, text=True)
+        if r.returncode:
+            sys.exit(f'Opción {par}: {r.stderr.strip()}')
+        n = html.escape(f'Opción {letra}: {pl}, {es}')
+        partes.append(f'<section><h2>{n}</h2><div><iframe src="{letra}/docs/index.html" title="{n}"></iframe></div><p><a href="{letra}/docs/index.html" target="_blank">Verla completa</a></p></section>')
+    (d / 'index.html').write_text('<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Opciones</title><style>body{margin:0;padding:24px;font:16px/1.5 system-ui;background:#e4e7eb;color:#1b2430;display:grid;gap:24px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}h1{grid-column:1/-1;margin:0;font-size:1.6rem}h2{font-size:1.1rem;margin:0 0 8px}section{min-width:0}div{aspect-ratio:4/3;overflow:hidden;background:#fff;border-radius:8px}iframe{width:1280px;height:960px;border:0;transform-origin:0 0;transform:scale(var(--e,.33))}a{color:#0b4fb0}</style></head><body><h1>¿Cuál se parece más a ti?</h1>' + ''.join(partes) + '<script>function e(){document.querySelectorAll("div").forEach(d=>d.style.setProperty("--e",d.clientWidth/1280))}e();addEventListener("resize",e)</script></body></html>', encoding='utf-8')
+    print(f'Abre {d / "index.html"} para comparar.')
+
+
+def mirar(pagina, destino):
+    """Capturas a 1366 y 390 px. El móvil va en un marco porque Chrome no abre ventanas tan estrechas."""
+    chrome = next((c for c in ('google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser', 'chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome') if shutil.which(c)), None)
+    if not chrome:
+        sys.exit('Hace falta Chrome o Chromium. Abre la página y estrecha la ventana para ver el móvil.')
+    u = pagina if re.match(r'https?://', pagina) else Path(pagina).resolve().as_uri()
+    d = Path(destino).resolve()
+    d.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory() as tmp:
+        m = Path(tmp) / 'movil.html'
+        m.write_text(f'<!doctype html><style>body{{margin:0;background:#888}}iframe{{display:block;width:390px;height:1900px;border:0;margin:auto;background:#fff}}</style><iframe src="{html.escape(u)}"></iframe>', encoding='utf-8')
+        for n, dire, w, h in (('ordenador', u, 1366, 1900), ('movil', m.as_uri(), 520, 1900)):
+            subprocess.run([chrome, '--headless=new', '--disable-gpu', '--hide-scrollbars', '--allow-file-access-from-files', f'--user-data-dir={tmp}/{n}', '--virtual-time-budget=4000', f'--window-size={w},{h}', f'--screenshot={d / (n + ".png")}', dire], check=True, capture_output=True, timeout=90)
+            print(d / (n + '.png'))
+
+
+def git(d, *a):
+    return subprocess.run(['git', '-C', str(d), *a], capture_output=True, text=True)
+
+
+def mapa(carpeta):
+    """Lista de problemas: rutas del mapa que ya no existen y datos reservados al alcance de git."""
+    d, mal = Path(carpeta).resolve(), []
+    f = d / MAPA
+    if not f.is_file():
+        return [f'No hay {MAPA}: este portafolio todavía no está conectado.']
+    m = re.search(r'^## Dónde está cada cosa\s*$(.*?)(?=^## |\Z)', f.read_text(encoding='utf-8'), re.M | re.S)
+    if not m:
+        mal.append(f'{MAPA} no tiene la sección «## Dónde está cada cosa».')
+    for r in re.findall(r'`([^`\s]+)`', m.group(1) if m else ''):
+        r = r.split('#')[0].split(':')[0]
+        if ('/' in r or '.' in r) and not (d / r).exists():
+            mal.append(f'El mapa habla de `{r}`, que ya no existe. Actualízalo.')
+    p, hay_git = d / PRIVADO, git(d, 'rev-parse').returncode == 0
+    if not p.is_file():
+        return mal
+    if hay_git and git(d, 'ls-files', '--error-unmatch', PRIVADO).returncode == 0:
+        mal.append(f'GRAVE: git ya sigue {PRIVADO}. Quítalo con «git rm --cached» y revisa el historial antes de publicar.')
+    elif hay_git and git(d, 'check-ignore', '-q', PRIVADO).returncode:
+        mal.append(f'GRAVE: {PRIVADO} no está en .gitignore y podría publicarse.')
+    terminos = [t.strip() for t in re.findall(r'^\s*[-*]\s+(.+)$', p.read_text(encoding='utf-8'), re.M) if len(t.strip()) > 2]
+    if hay_git:
+        archivos = [d / x for x in git(d, 'ls-files', '-co', '--exclude-standard', '-z').stdout.split('\0') if x]
+    else:
+        archivos = [x for x in d.rglob('*') if x.is_file() and not {'node_modules', '.git'} & set(x.parts)]
+    for a in archivos:
+        if a.name == PRIVADO or not a.is_file() or a.stat().st_size > 3_000_000:
+            continue
+        t = a.read_bytes().decode('utf-8', 'ignore').casefold()
+        for i, x in enumerate(terminos, 1):
+            if re.search(r'(?<!\w)' + re.escape(x.casefold()) + r'(?!\w)', t):
+                mal.append(f'GRAVE: el dato reservado n.º {i} ({x}) aparece en {a.relative_to(d)}')
+    return mal
+
+
+class Lector(HTMLParser):
+    def __init__(self, texto):
+        super().__init__(convert_charrefs=True)
+        self.meta, self.enlaces, self.imagenes, self.ld, self.ids = {}, [], [], [], set()
+        self.titulo, self.h1, self.lang, self.canonical, self._en, self.robots, self.palabras = '', [], '', '', '', '', 0
+        self.feed(texto)
+
+    def handle_starttag(self, t, a):
+        a = {k: v or '' for k, v in a}
+        if a.get('id'):
+            self.ids.add(a['id'])
+        if t == 'html':
+            self.lang = a.get('lang', '')
+        elif t == 'meta':
+            self.meta.setdefault((a.get('name') or a.get('property') or '').lower(), a.get('content', ''))
+        elif t == 'link' and 'canonical' in a.get('rel', ''):
+            self.canonical = a.get('href', '')
+        elif t == 'a' and 'href' in a:
+            self.enlaces.append(a['href'])
+        elif t == 'img':
+            self.imagenes.append(a)
+        if t in ('title', 'h1', 'style') or t == 'script':
+            self._en = 'ld' if a.get('type') == 'application/ld+json' else t
+            if t == 'h1':
+                self.h1.append('')
+            if self._en == 'ld':
+                self.ld.append('')
+
+    def handle_endtag(self, t):
+        if t in ('title', 'h1', 'script', 'style'):
+            self._en = ''
+
+    def handle_data(self, x):
+        if self._en == 'title':
+            self.titulo += x
+        elif self._en == 'ld':
+            self.ld[-1] += x
+        elif self._en not in ('script', 'style'):
+            self.palabras += len(x.split())
+            if self._en == 'h1':
+                self.h1[-1] += x
+
+
+def tipos(x):
+    if isinstance(x, dict):
+        t = x.get('@type', [])
+        yield from ([t] if isinstance(t, str) else t)
+        for v in x.values():
+            yield from tipos(v)
+    elif isinstance(x, list):
+        for v in x:
+            yield from tipos(v)
+
+
+def traer(u):
+    try:
+        with urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'Mozilla/5.0 (compatible; revisor-portafolio)'}), timeout=20) as r:
+            return r.status, r.read(5_000_000).decode('utf-8', 'replace'), r.headers.get_content_type()
+    except urllib.error.HTTPError as x:
+        return x.code, '', ''
+    except (urllib.error.URLError, TimeoutError, OSError, ValueError):
+        return 0, '', ''
+
+
+def revisar(donde, externos=False, tope=60):
+    """Devuelve (páginas vistas, avisos). donde: carpeta con HTML o dirección http(s)."""
+    remoto = re.match(r'https?://', str(donde))
+    raiz = str(donde).rstrip('/') + '/' if remoto else Path(donde).resolve().as_uri() + '/'
+    base = None if remoto else Path(donde).resolve()
+
+    def leer(u):
+        if remoto:
+            return traer(u)
+        f = Path(unquote(urlsplit(u).path))
+        if f.is_dir():
+            f = f / 'index.html'
+        if not f.is_file() or base not in f.resolve().parents:
+            return 404, '', ''
+        esh = f.suffix == '.html'
+        return 200, f.read_text(encoding='utf-8', errors='replace') if esh or f.suffix in ('.txt', '.xml') else '', 'text/html' if esh else ''
+    mal, vistas, cola, fuera, anclas, propias = [], {}, [raiz], {}, [], ''
+    st, t, tipo = leer(raiz)
+    if st != 200:
+        return 0, [f'No pude abrir {donde} (respuesta {st or "sin conexión"}).']
+    propias = Lector(t).canonical
+    prop = '{0.scheme}://{0.netloc}'.format(urlsplit(propias)) if propias.startswith('http') else ''
+    titulos = {}
+    while cola and len(vistas) < tope:
+        u = cola.pop(0)
+        if u in vistas:
+            continue
+        st, t, tipo = leer(u)
+        vistas[u] = None
+        n = u[len(raiz):] or 'inicio' if u.startswith(raiz) else u
+        if st != 200:
+            mal.append(f'Enlace roto: {n} ({st or "sin conexión"})')
+            continue
+        if tipo != 'text/html':
+            continue
+        p = vistas[u] = Lector(t)
+        q = lambda m: mal.append(f'{n}: {m}')
+        if 'noindex' in p.meta.get('robots', ''):
+            if n == 'inicio':
+                q('tiene «noindex»: los buscadores no la mostrarán')
+        else:
+            tit, desc = ' '.join(p.titulo.split()), p.meta.get('description', '').strip()
+            if not tit:
+                q('falta el título')
+            elif tit in titulos:
+                q(f'mismo título que {titulos[tit]}')
+            titulos.setdefault(tit, n)
+            if not desc:
+                q('falta la descripción')
+            elif len(desc) > 200:
+                q(f'la descripción es larga ({len(desc)} caracteres); los buscadores suelen cortarla')
+            if not p.canonical:
+                q('falta el enlace canónico')
+            for k, m in (('og:title', 'el título al compartir'), ('og:image', 'la imagen al compartir')):
+                if not p.meta.get(k):
+                    q(f'falta {m} ({k})')
+            if p.meta.get('og:image') and not p.meta['og:image'].startswith('http'):
+                q('og:image debe ser una dirección completa, con https://')
+        if not p.lang:
+            q('falta el idioma en <html lang>')
+        if len([h for h in p.h1 if h.strip()]) != 1:
+            q(f'debe haber un solo título principal (h1) y hay {len([h for h in p.h1 if h.strip()])}')
+        if p.palabras < 30 and n == 'inicio':
+            q('casi no hay texto en el HTML; puede depender de JavaScript y no leerse bien en buscadores')
+        for i in p.imagenes:
+            if 'alt' not in i:
+                q(f'imagen sin alt: {i.get("src", "")[:60]}')
+        lds = []
+        for x in p.ld:
+            try:
+                lds.append(json.loads(x))
+            except json.JSONDecodeError:
+                q('los datos estructurados tienen un error de escritura')
+        if n == 'inicio' and 'Person' not in tipos(lds):
+            q('faltan datos estructurados de la persona (ProfilePage con Person)')
+        for h in p.enlaces + [i.get('src', '') for i in p.imagenes]:
+            h = h.strip()
+            if not h or h.startswith(('mailto:', 'tel:', 'data:', 'javascript:')):
+                if h.startswith('javascript:'):
+                    q('hay un enlace javascript:')
+                continue
+            v, a = urldefrag(urljoin(u, h))
+            if prop and v.startswith(prop) and not remoto:
+                continue
+            if v.startswith(raiz) or v + '/' == raiz:
+                v = re.sub(r'(?<=/)index\.html$', '', raiz if v + '/' == raiz else v)
+                cola.append(v)
+                if a:
+                    anclas.append((n, v, a))
+            elif v.startswith('http') and not (remoto and urlsplit(v).netloc == urlsplit(raiz).netloc):
+                fuera.setdefault(v, n)
+    for n, v, a in anclas:
+        if vistas.get(v) and unquote(a) not in vistas[v].ids:
+            mal.append(f'{n}: el enlace #{a} no lleva a ninguna parte')
+    for f, m in (('robots.txt', 'robots.txt'), ('sitemap.xml', 'el mapa del sitio (sitemap.xml)'), ('llms.txt', 'el resumen para asistentes (llms.txt), opcional')):
+        origen = raiz if not remoto else '{0.scheme}://{0.netloc}/'.format(urlsplit(raiz))
+        if leer(urljoin(origen, f))[0] != 200:
+            mal.append(f'falta {m}')
+    if externos:
+        for v, n in fuera.items():
+            st = traer(v)[0]
+            if st in (0, 404, 410):
+                mal.append(f'{n}: enlace externo roto: {v} ({st or "sin conexión"})')
+    return sum(1 for x in vistas.values() if x), list(dict.fromkeys(mal))
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    s = p.add_subparsers(dest='o', required=True)
+    s.add_parser('nuevo').add_argument('destino')
+    o = s.add_parser('opciones')
+    o.add_argument('origen'), o.add_argument('destino'), o.add_argument('pares', nargs='+')
+    s.add_parser('mapa').add_argument('carpeta')
+    v = s.add_parser('mirar')
+    v.add_argument('pagina'), v.add_argument('destino')
+    r = s.add_parser('revisar')
+    r.add_argument('donde'), r.add_argument('--externos', action='store_true', help='prueba también los enlaces a otros sitios')
+    a = p.parse_args()
+    if a.o == 'nuevo':
+        nuevo(a.destino)
+    elif a.o == 'mirar':
+        mirar(a.pagina, a.destino)
+    elif a.o == 'opciones':
+        opciones(a.origen, a.destino, a.pares)
+    else:
+        n, mal = (None, mapa(a.carpeta)) if a.o == 'mapa' else revisar(a.donde, a.externos)
+        for m in mal:
+            print('-', m)
+        print(f'{len(mal)} avisos' + (f' en {n} páginas' if n is not None else '') + '.' if mal else 'Todo en orden' + (f' en {n} páginas' if n is not None else '') + '.')
+        sys.exit(1 if mal else 0)
+
+
+if __name__ == '__main__':
+    main()

@@ -1,0 +1,52 @@
+{
+  "sitio": {"url": "https://ejemplo.dev/portafolio", "plantilla": "casos", "estilo": "minimalismo", "idiomas": ["es", "en"], "oscuro": false},
+  "persona": {
+    "nombre": "Vera Solís",
+    "rol": {"es": "Desarrolladora backend", "en": "Backend developer"},
+    "frase": {"es": "Hago que los datos lleguen bien y a tiempo.", "en": "I get data where it belongs, on time."},
+    "resumen": {"es": "Construyo servicios en Python para equipos pequeños de logística y salud. Persona ficticia: este portafolio es un ejemplo.", "en": "I build Python services for small logistics and healthcare teams. Fictional person: this portfolio is an example."},
+    "lugar": {"es": "Quito", "en": "Quito"},
+    "disponible": {"es": "Busco un puesto remoto a tiempo completo desde marzo.", "en": "Looking for a full-time remote role from March."},
+    "foto": {"src": "img/vera.svg", "alt": {"es": "Ilustración de Vera Solís", "en": "Illustration of Vera Solís"}},
+    "correo": "vera@ejemplo.dev",
+    "enlaces": [{"nombre": "GitHub", "url": "https://github.com/ejemplo"}, {"nombre": "LinkedIn", "url": "https://www.linkedin.com/in/ejemplo"}]
+  },
+  "ia": {
+    "postura": {"es": "Construyo con agentes de IA y respondo por cada línea.", "en": "I build with AI agents and answer for every line."},
+    "flujo": [
+      {"titulo": {"es": "Primero la prueba", "en": "Test first"}, "texto": {"es": "Escribo lo que debe pasar antes de pedir el código.", "en": "I write what should happen before asking for code."}},
+      {"titulo": {"es": "Tareas pequeñas", "en": "Small tasks"}, "texto": {"es": "Cada agente recibe un cambio que puedo leer entero.", "en": "Each agent gets a change I can read in full."}},
+      {"titulo": {"es": "Lo delicado, a mano", "en": "Sensitive parts by hand"}, "texto": {"es": "Permisos y migraciones los escribo y los reviso yo.", "en": "I write and review permissions and migrations myself."}}
+    ]
+  },
+  "proyectos": [
+    {"id": "rutas-reparto", "nombre": {"es": "Rutas de reparto", "en": "Delivery routes"}, "resumen": {"es": "Ordena las entregas del día por horario y capacidad del camión.", "en": "Sorts the day's deliveries by time window and truck capacity."},
+     "tecnologias": ["Python", "FastAPI", "PostgreSQL"], "imagen": {"src": "img/rutas.svg", "alt": {"es": "Mapa con tres rutas de colores", "en": "Map with three coloured routes"}},
+     "problema": {"es": "La persona que despachaba ordenaba las entregas a mano cada mañana.", "en": "The dispatcher sorted deliveries by hand every morning."},
+     "papel": {"es": "Diseñé el modelo de datos y el algoritmo.", "en": "I designed the data model and the algorithm."},
+     "resultado": {"es": "Las rutas quedan listas antes de que llegue el primer camión.", "en": "Routes are ready before the first truck arrives."},
+     "ia": {"decidi": {"es": "El orden lo calcula código propio; la IA solo lee las notas del conductor.", "en": "Our own code computes the order; AI only reads the driver's notes."}, "delegue": {"es": "La interfaz y las pruebas.", "en": "The interface and the tests."}, "comprobe": {"es": "Comparé las rutas con las de una semana real, una por una.", "en": "I compared the routes with a real week, one by one."}},
+     "enlaces": [{"nombre": {"es": "Código", "en": "Code"}, "url": "https://github.com/ejemplo/rutas"}]},
+    {"id": "turnos", "nombre": {"es": "Turnos de clínica", "en": "Clinic shifts"}, "resumen": {"es": "Reparte los turnos de enfermería respetando los descansos.", "en": "Assigns nursing shifts while respecting rest time."}, "tecnologias": ["Django", "Celery"],
+     "ia": {"decidi": {"es": "Los descansos son una regla fija, no una sugerencia.", "en": "Rest time is a hard rule, not a suggestion."}, "delegue": {"es": "La migración de Django 4 a 5.", "en": "The Django 4 to 5 migration."}, "comprobe": {"es": "Un turno que incumple el descanso no se puede guardar.", "en": "A shift that breaks the rest rule cannot be saved."}}},
+    {"id": "avisos", "nombre": {"es": "Avisos sin repetir", "en": "Alerts without repeats"}, "resumen": {"es": "Biblioteca pequeña que agrupa los avisos iguales.", "en": "Small library that groups identical alerts."}, "tecnologias": ["Python"], "enlaces": [{"nombre": "PyPI", "url": "https://pypi.org/project/ejemplo"}]}
+  ],
+  "skills": [
+    {"nombre": {"es": "Migración segura", "en": "Safe migration"}, "que_hace": {"es": "Revisa que una migración se pueda deshacer antes de aplicarla.", "en": "Checks that a migration can be undone before applying it."}, "instalar": "git clone https://github.com/ejemplo/migracion-segura.git ~/.claude/skills/migracion-segura", "pide": {"es": "revisa esta migración", "en": "review this migration"}, "enlace": "https://github.com/ejemplo/migracion-segura"},
+    {"nombre": {"es": "Lector de registros", "en": "Log reader"}, "que_hace": {"es": "Resume un registro largo y señala el primer error.", "en": "Summarizes a long log and points to the first error."}, "instalar": "pipx install lector-registros"}
+  ],
+  "experiencia": [
+    {"puesto": {"es": "Desarrolladora backend", "en": "Backend developer"}, "empresa": "Norte Logística", "desde": "2023", "hasta": "", "texto": {"es": "Servicios de rutas y facturación.", "en": "Routing and billing services."}},
+    {"puesto": {"es": "Desarrolladora web", "en": "Web developer"}, "empresa": "Estudio Faro", "desde": "2020", "hasta": "2023", "texto": {"es": "Sitios y paneles para clientes locales.", "en": "Sites and dashboards for local clients."}}
+  ],
+  "cursos": [
+    {"nombre": {"es": "Agentes con herramientas", "en": "Agents with tools"}, "entidad": "Academia Ejemplo", "fecha": "2026", "enlace": "https://ejemplo.dev/certificado", "proyecto": "rutas-reparto"},
+    {"nombre": {"es": "Bases de datos avanzadas", "en": "Advanced databases"}, "entidad": "Academia Ejemplo", "fecha": "2025"}
+  ],
+  "servicios": [
+    {"nombre": {"es": "Servicios nuevos", "en": "New services"}, "texto": {"es": "Del modelo de datos a producción.", "en": "From data model to production."}},
+    {"nombre": {"es": "Rescate de código", "en": "Code rescue"}, "texto": {"es": "Pruebas y orden para un proyecto que da miedo tocar.", "en": "Tests and order for a project nobody dares touch."}},
+    {"nombre": {"es": "Integrar IA", "en": "Adding AI"}, "texto": {"es": "Con límites claros y un plan para cuando falle.", "en": "With clear limits and a plan for when it fails."}}
+  ],
+  "notas": [{"titulo": {"es": "Por qué mis rutas no las calcula la IA", "en": "Why AI does not compute my routes"}, "enlace": "https://ejemplo.dev/notas/rutas", "fecha": {"es": "Mayo de 2026", "en": "May 2026"}}]
+}

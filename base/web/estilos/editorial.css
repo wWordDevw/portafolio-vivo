@@ -1,0 +1,9 @@
+/* Editorial o revista: La página se lee como una revista. */
+:root{
+  --fondo:#faf7f2;--fondo-2:#f0ebe2;--superficie:#fffdf9;--texto:#211c17;--texto-2:#5f554a;--acento:#8c1c2b;--sobre-acento:#ffffff;--acento-2:#2d5a52;--borde:#d6ccbc;--enlace:#8c1c2b;--error:#b3261e;
+  --inv-fondo:#211c17;--inv-superficie:#37332e;--inv-texto:#ffffff;--inv-borde:#7e7b78;--inv-texto-2:#d3d2d1;--inv-acento:#c9939b;--inv-sobre-acento:#211c17;--inv-enlace:#c9939b;
+  --letra-titulo:"Playfair Display",Georgia,serif;
+  --letra:"Fraunces",Georgia,serif;
+  --radio:0px;--radio-boton:0px;--peso-titulo:600;--ajuste-titulo:-.015em;--trama:none;
+}
+h1{font-weight:500}.entradilla{font-style:normal;font-size:1.3rem}.cita{font-style:italic;font-weight:400}.barra{border-block:1px solid var(--texto);border-top-width:4px}.imagen{border:0;background:linear-gradient(160deg,#d8cdb9,#b9a88c)}.tarjeta{border-width:1px 0 0;border-color:var(--texto);background:none;padding-inline:0}.acceso-caja{border-width:1px 0}
