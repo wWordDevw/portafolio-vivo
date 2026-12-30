@@ -89,9 +89,11 @@ class Sitio:
             if raros:
                 raise ErrorDeContenido(f'No existe el bloque {raros[0]!r}. Hay: {", ".join(BLOQUES)}')
             for k in BLOQUES:
-                if k in elegidos or k == 'contacto':
+                if k in elegidos:
                     continue
-                if k == 'ia-proyectos':
+                if k == 'contacto':
+                    self.p = {c: v for c, v in self.p.items() if c not in ('correo', 'enlaces', 'cv')}
+                elif k == 'ia-proyectos':
                     self.d['proyectos'] = [{c: v for c, v in x.items() if c != 'ia'} for x in self.d.get('proyectos') or []]
                 else:
                     self.d[k] = None
@@ -99,7 +101,7 @@ class Sitio:
             con_contacto = 'contacto' in PLANTILLAS[self.plantilla]
             self.orden = [k for k in dict.fromkeys(elegidos) if k != 'ia-proyectos' and (k != 'contacto' or con_contacto)]
         self.compartir = (self.raiz / 'img/compartir.png').is_file()
-        self.salida = {}
+        self.salida, self.usadas = {}, set()
 
     # Utilidades de texto
     def t(self, v, l=None):
@@ -124,6 +126,7 @@ class Sitio:
 
     def href(self, u):
         u = enlace(u)
+        self.usadas.add(u.split('#')[0])
         return e(u if re.match(r'(https?:|mailto:|tel:|#)', u, re.I) else self.r + u)
 
     def boton(self, u, texto, clase=''):
@@ -443,9 +446,17 @@ class Sitio:
         if self.url:
             s['sitemap.xml'] = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(f'<url><loc>{e(u)}</loc></url>\n' for u in rutas) + '</urlset>\n'
         if (self.raiz / 'img').is_dir():
+            # Solo se publica lo que alguna página usa: una captura de un proyecto oculto se queda fuera
+            sobran = []
             for f in sorted((self.raiz / 'img').rglob('*')):
                 if f.is_file() and not f.name.startswith('.'):
-                    s[f.relative_to(self.raiz).as_posix()] = f
+                    k = f.relative_to(self.raiz).as_posix()
+                    if k in self.usadas or k == 'img/compartir.png':
+                        s[k] = f
+                    else:
+                        sobran.append(k)
+            if sobran:
+                self.avisos.append('No publico estas imágenes porque ninguna página las usa: ' + ', '.join(sobran))
         cv = self.p.get('cv')
         if cv and not cv.startswith('http'):
             if not (self.raiz / enlace(cv)).is_file():

@@ -27,7 +27,7 @@ python3 BASE/portafolio.py bloques ../mi-portafolio proyectos experiencia contac
 python3 BASE/portafolio.py bloques ../mi-portafolio todos                             # vuelve a lo normal
 ```
 
-Lo que no se elige sigue guardado en `contenido.json` y no llega a ninguna página. `ia` es la sección «Cómo trabajo con IA»; `ia-proyectos`, las líneas decidí, delegué y comprobé de cada proyecto. En `ficha`, `una-hoja` y la portada, el correo y los enlaces salen de `persona`: para quitarlos, déjalos vacíos.
+Lo que no se elige sigue guardado en `contenido.json` y no llega a ninguna página. `ia` es la sección «Cómo trabajo con IA»; `ia-proyectos`, las líneas decidí, delegué y comprobé de cada proyecto. Sin `contacto` desaparecen de todo el sitio el correo, los enlaces y el CV. De `img/` solo se publican las imágenes que alguna página usa.
 
 El orden del archivo es el orden en la web. Un proyecto con `problema`, `papel`, `resultado` o `ia` tiene página propia. Las imágenes van en `img/`.
 

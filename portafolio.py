@@ -75,12 +75,19 @@ SECCIONES = {
     'educacion': r'(educacion|formacion|estudios|education)( .*)?', 'cursos': r'(cursos|certificaciones|certificados|diplomados|courses|certifications|certificates)( .*)?',
     'idiomas': r'(idiomas|lenguas|languages)', 'referencias': r'(referencias|references)( .*)?',
 }
+_MES = r'[a-záéíóú]{3,10}\.?'
 PERSONALES = [
-    ('documento de identidad', r'(?i)\b(c[eé]dula|documento( de identidad)?|dni|nie|curp|rut|pasaporte|c\.?c\.?)(?: de ciudadan[ií]a)?\s*(?:n[.ºo°]*)?\s*[:#.]*\s*[A-Z]?\d[\d.\-\s]{4,}\d(-?[A-Z0-9])?\b'),
-    ('fecha de nacimiento', r'(?i)\b(fecha de nacimiento|nacimiento|nacid[oa] el|date of birth|edad|age)\s*:?\s*[\d][\d/.\-]*( (de )?[a-záéíóú]+ (de )?\d{4}| años)?'),
-    ('estado civil', r'(?i)\b(estado civil|marital status)\s*:?\s*\w+( libre)?'),
-    ('dirección', r'(?i)(\b(direcci[oó]n|address)\s*:\s*[^\n|·]+|\b(calle|carrera|cra|cll|avenida|av|transversal|diagonal|manzana)\b\.?\s*\d+[^\n,|·]*)'),
-    ('teléfono', r'(?<![\w/.-])(\+?\(?\d{1,3}\)?[ .-]?)?\(?\d{3}\)?[ .-]?\d{3}[ .-]?\d{2}[ .-]?\d{2}(?![\w/-])'),
+    # Con etiqueta: se quita el campo entero, hasta el separador
+    ('documento de identidad', r'(?i)\b(c[eé]dula|documento( de identidad)?|d\.?n\.?i|n\.?i\.?[ef]|curp|rfc|rut|r\.?u\.?n|cpf|ssn|pasaporte|passport|c\.?c)\b\.?[^\n:#\d|·]{0,30}[:#]?\s*(?=[^\n|·]*\d)[^\n|·,;]*?\d[^\n|·,;]*?(?=\s{2,}|[\n|·,;]|$)'),
+    ('fecha de nacimiento', r'(?i)\b(fecha de nacimiento|f\. ?nac\w*|nacimiento|nacid[oa]( el| en)?|date of birth|birth ?date|d\.?o\.?b|born|edad|age)\b\.?\s*:?\s*(?=[^\n|·]*\d)(' + _MES + r' \d{1,2},? \d{4}|[^\n|·,;]*?\d[^\n|·,;]*?(?=\s{2,}|[\n|·,;]|$))'),
+    ('estado civil', r'(?i)\b(estado civil|marital status)\s*:?\s*\w+( libre| de hecho)?'),
+    ('dirección', r'(?i)(\b(direcci[oó]n|domicilio|address)\s*:\s*[^\n|·]+|\b(calle|carrera|cra|cll|avenida|av|transversal|diagonal|manzana)\b\.?\s*\d+[^\n,|·]*|\b(calle|avenida|av\.|c/)\s*[A-ZÁÉÍÓÚÑ][^\n,|·\d]{2,40},?\s*(n[.ºo°]*\s*)?\d+[^\n,|·]*)'),
+    ('teléfono', r'(?i)\b(tel[eé]fonos?|tel|celular|cel|m[oó]vil|whatsapp|phone|mobile)\b\.?\s*:?\s*[+(\d][\d ().+/-]{5,}\d'),
+    # Sin etiqueta
+    ('documento de identidad', r'\b[A-Z]{4}\d{6}[HMX][A-Z]{5}[A-Z0-9]\d\b|\b[XYZ]?\d{7,8}-?[A-Z]\b'),
+    ('teléfono', r'(?<![\w/.-])\+\d{1,3}[ .-]?(\(?\d{1,4}\)?[ .-]?){2,5}\d{2,4}(?![\w/-])'),
+    ('teléfono', r'(?<![\w/.-])(\(?\d{1,3}\)?[ .-]?)?\(?\d{3}\)?[ .-]?\d{3}[ .-]?\d{2}[ .-]?\d{2}(?![\w/-])'),
+    ('teléfono', r'(?<![\w/.-])[6-9]\d{2}[ .-]?(\d{3}[ .-]?\d{3}|\d{2}[ .-]?\d{2}[ .-]?\d{2})(?![\w/-])'),
 ]
 HUECOS = r'\[(?!oculto)[^\]\n]{2,60}\]|(?i:lorem ipsum|\b(?:tu|your) (?:nombre|empresa|startup|name|company|cargo)\b|\bxx+\b)'
 
@@ -120,7 +127,6 @@ def leer(archivo):
     t = '\n'.join(x.rstrip() for x in texto_de(archivo).replace('\f', '\n').replace('\r', '').split('\n'))
     if len(re.findall(r'\w', t)) < 80:
         sys.exit('No hay texto que leer: puede ser un CV escaneado o en imagen. Ábrelo como imagen o pide una versión con texto.')
-    huecos = list(dict.fromkeys(re.findall(HUECOS, t)))
     quitados = []
     for nombre, patron in PERSONALES:
         t, n = re.subn(patron, f'[oculto: {nombre}]', t)
@@ -138,12 +144,13 @@ def leer(archivo):
             salida.append(linea)
     if 'referencias' in hay:
         quitados.append('referencias')
+    huecos = list(dict.fromkeys(re.findall(HUECOS, '\n'.join(salida))))  # solo de lo que ya pasó el filtro
     print('\n'.join(salida))
     print('\n--- Qué hay para el portafolio')
     print('Bloques con contenido:', ', '.join(k for k, n in hay.items() if n and k != 'referencias') or 'no reconocí los títulos; decide leyendo el texto')
     print('Sin nada en el CV:', ', '.join(k for k in SECCIONES if not hay.get(k) and k != 'referencias') or 'ninguno')
     if quitados:
-        print('Datos personales que quité:', ', '.join(quitados))
+        print('Datos personales que quité:', ', '.join(dict.fromkeys(quitados)))
     for h in huecos:
         print(f'OJO, texto de plantilla sin rellenar en el CV: {h}')
 

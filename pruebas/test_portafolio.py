@@ -238,6 +238,27 @@ Carlos Gómez, 310 000 0000
                 self.assertIn(bueno, t, f)
             self.assertIn('Bloques con contenido: resumen, experiencia, habilidades\n', t)
 
+    def test_otros_formatos_de_datos_personales(self):
+        malos = {'612 345 678': 'Madrid | 612 345 678 | a@b.es', '612 34 56 78': 'Madrid · 612 34 56 78', '5512345678': 'Cel. 5512345678', '91 1234': 'x | +54 9 11 5555 1234 | y', '4567 8901': 'x | +56 9 4567 8901', '12345678Z': 'DNI: 12345678Z', 'X1234567L': 'NIE X1234567L',
+                 'GOMC900514HDFLRR09': 'GOMC900514HDFLRR09', '1990': 'Date of birth: May 14, 1990', '14 de mayo': 'Nacido el 14 de mayo de 1990', '1995-04-03': 'DOB: 1995-04-03', 'Alcalá': 'Calle Alcalá 45, Madrid', '10203040': 'C.C. No. 10203040', '3 de abril': 'F. nacimiento: 3 de abril de 1991'}
+        for malo, linea in malos.items():
+            (self.d / 'x.txt').write_text(linea + '\nEXPERIENCIA\nDesarrolladora en Faro de 2019 a 2023, con 250 000 usuarios y 1.200.000 consultas diarias en producción.\nREFERENCIAS\n[Pedro Gil 77]\n', encoding='utf-8')
+            t = self.corre('leer', self.d / 'x.txt').stdout
+            self.assertNotIn(malo, t, linea)
+            self.assertNotIn('Pedro', t)
+            self.assertIn('de 2019 a 2023, con 250 000 usuarios y 1.200.000 consultas', t)
+
+    def test_lo_oculto_no_se_publica(self):
+        for pl in C.PLANTILLAS:
+            self.c['sitio'].update(plantilla=pl, bloques=['experiencia'])
+            avisos = self.haz()
+            todo = ''.join(f.read_text(encoding='utf-8') for f in (self.d / 'docs').rglob('*') if f.suffix in ('.html', '.txt'))
+            for x in ('vera@ejemplo.dev', 'github.com/ejemplo', 'linkedin'):
+                self.assertNotIn(x, todo, pl)
+            self.assertFalse((self.d / 'docs/img/rutas.svg').exists(), pl)
+            self.assertIn('rutas.svg', ' '.join(avisos))
+            self.assertTrue((self.d / 'docs/img/vera.svg').exists(), pl)
+
     def test_leer_lo_que_no_se_puede(self):
         (self.d / 'a.txt').write_text('hola')
         (self.d / 'b.docx').write_text('no es un zip')

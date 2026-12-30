@@ -2,6 +2,8 @@
 
 Una skill para que tu portafolio de desarrollo no se quede viejo. Le dices «añade este curso» o «sube este proyecto» y ya sabe dónde va, qué preguntarte y cómo enseñarlo. Si no tienes portafolio, lo crea a partir de tu hoja de vida y tu GitHub.
 
+![Tres de las ocho plantillas: el hilo, la galería y el plano](docs/img/plantillas.webp)
+
 ## Instalar en Claude Code
 
     git clone https://github.com/wWordDevw/portafolio-vivo.git ~/.claude/skills/portafolio-vivo
