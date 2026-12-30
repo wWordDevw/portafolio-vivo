@@ -83,13 +83,16 @@ def descifra(t):
 
 def llano(t, invisible=''):
     """Texto comparable: sin caracteres invisibles (o cambiados por `invisible`) y con espacios simples."""
-    t = INVISIBLES.sub(invisible, descifra(t))
+    t = descifra(t)
+    if invisible is None:  # el espacio de ancho cero separa; los demás invisibles van dentro de una palabra
+        t, invisible = t.replace('\u200b', ' '), ''
+    t = INVISIBLES.sub(invisible, t)
     return re.sub(r'[\s_-]+', ' ', t)
 
 
 def lecturas(t):
     """\\n escrito dentro de una cadena separa palabras; en una ruta de Windows no: se miran todas las lecturas."""
-    return '\n'.join(llano(x, i) for x in dict.fromkeys((t, re.sub(r'\\[nrtbf]', ' ', t))) for i in ('', ' '))
+    return '\n'.join(llano(x, i) for x in dict.fromkeys((t, re.sub(r'\\[nrtbf]', ' ', t))) for i in ('', ' ', None))
 
 
 def texto(crudo):
@@ -138,15 +141,21 @@ def mapa(carpeta):
         t = texto(crudo)
         if terminos and (grande or (t is None and a.suffix.lower() not in IMAGENES)):
             mal.append(f'No pude leer {rel} por dentro: ábrelo y comprueba que no lleve datos reservados.')
-        if t is None:  # binario: se busca igual en lo que se deje leer, como los metadatos de una foto
+        binario = t is None
+        if binario:  # binario: se busca igual en lo que se deje leer, como los metadatos de una foto
             t = ' '.join(crudo.decode(c, 'ignore') for c in ('utf-8', 'latin-1', 'utf-16-le', 'utf-16-be'))
             t = llano(t + ' ' + crudo[1:].decode('utf-16-le', 'ignore'))
         else:
             t = lecturas(t)
         t += '\n' + lecturas(str(rel))
         for i, x in enumerate(terminos, 1):
-            if re.search(r'(?<!\w)' + re.escape(llano(x).strip()) + r'(?!\w)', t):
+            patron = r'\s*'.join(map(re.escape, llano(x).split()))
+            if not patron:
+                continue
+            if re.search(r'(?<!\w)' + patron + r'(?!\w)', t):
                 mal.append(f'GRAVE: el dato reservado n.º {i} ({x}) aparece en {rel}')
+            elif binario and len(x) > 3 and re.search(patron, t):  # en un binario puede ir pegado a otros bytes
+                mal.append(f'GRAVE: el dato reservado n.º {i} ({x}) parece estar dentro de {rel}: compruébalo')
     return mal
 
 

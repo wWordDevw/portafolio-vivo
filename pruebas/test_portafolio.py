@@ -151,7 +151,7 @@ class Mapa(Caso):
 
     def test_privado_disfrazado(self):
         (self.d / P.PRIVADO).write_text('- Café Ñandú\n', encoding='utf-8')
-        for n, t in (('a.html', 'Caf&eacute; &Ntilde;and&uacute;'), ('b.json', json.dumps('Café Ñandú')), ('c.txt', 'Cafe\u0301\n  N\u0303andu\u0301'), ('d.md', '[x](https://x.co/caf%C3%A9%20%C3%B1and%C3%BA)'), ('café-ñandú.svg', 'x'), ('e.json', r'"a\ncafé\nñandú\nb"'), ('f.html', 'Ca&shy;fé Ñan\u200bdú'), ('g.txt', 'café\u200bñandú'), ('h.html', 'café&#8203;ñandú'), ('i.html', 'café&ZeroWidthSpace;ñandú'), ('j.json', r'"café\u200bñandú"'), ('k.md', 'café%E2%80%8Bñandú')):
+        for n, t in (('a.html', 'Caf&eacute; &Ntilde;and&uacute;'), ('b.json', json.dumps('Café Ñandú')), ('c.txt', 'Cafe\u0301\n  N\u0303andu\u0301'), ('d.md', '[x](https://x.co/caf%C3%A9%20%C3%B1and%C3%BA)'), ('café-ñandú.svg', 'x'), ('e.json', r'"a\ncafé\nñandú\nb"'), ('f.html', 'Ca&shy;fé Ñan\u200bdú'), ('g.txt', 'café\u200bñandú'), ('h.html', 'café&#8203;ñandú'), ('i.html', 'café&ZeroWidthSpace;ñandú'), ('j.json', r'"café\u200bñandú"'), ('k.md', 'café%E2%80%8Bñandú'), ('l.html', 'el&#8203;ca&shy;fé&#8203;ñan&shy;dú&#8203;va')):
             (self.d / n).write_text(t, encoding='utf-8')
             self.assertEqual(len([m for m in P.mapa(self.d) if 'GRAVE' in m]), 1, n)
             (self.d / n).unlink()
@@ -160,6 +160,9 @@ class Mapa(Caso):
                 (self.d / n).write_bytes(relleno + ' Café Ñandú '.encode(cod) + b'\x00\xff')
                 self.assertIn('GRAVE', ' '.join(P.mapa(self.d)), (n, relleno))
             (self.d / n).unlink()
+        (self.d / 'foto.png').write_bytes(b'\x89PNG\x00tEXtAuthor\x00' + 'Café Ñandú'.encode() + b'Zk9\xff')
+        self.assertIn('foto.png', ' '.join(P.mapa(self.d)))
+        (self.d / 'foto.png').unlink()
         (self.d / 'cv.pdf').write_bytes(b'%PDF-1.4')
         (self.d / 'x.dat').write_bytes(b'PK\x03\x04\xff\x00')
         (self.d / 'copia').mkdir()
