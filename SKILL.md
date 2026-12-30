@@ -73,7 +73,7 @@ Escribe en todos los idiomas del sitio y con su tono.
 python3 BASE/portafolio.py leer hoja-de-vida.pdf    # también .docx, .odt, .txt, .md
 ```
 
-Devuelve el texto sin documento, nacimiento, estado civil, dirección, teléfono ni referencias, dice qué bloques tienen contenido y avisa de textos de plantilla sin rellenar. Repasa que no quede ningún dato personal: reconoce los formatos habituales, no todos. Dile lo que se quitó y los huecos que haya que corregir en su CV. De una lista larga de tecnologías quedan las que aparecen en sus trabajos o proyectos. «Encargado de» se convierte en qué dejó hecho; si no lo dice, pregúntalo.
+Devuelve el texto sin documento, nacimiento, estado civil, dirección, teléfono ni referencias, dice qué bloques tienen contenido y avisa de textos de plantilla sin rellenar. Repasa que no quede ningún dato personal: reconoce los formatos habituales, no todos. Si señala un número con REVISA, no lo publiques sin saber qué es. Dile lo que se quitó y los huecos que haya que corregir en su CV. De una lista larga de tecnologías quedan las que aparecen en sus trabajos o proyectos. «Encargado de» se convierte en qué dejó hecho; si no lo dice, pregúntalo.
 
 **Los bloques salen de lo que la persona tiene.** Propón la lista, en orden, y deja que quite, añada o mueva: «Con tu CV pondría proyectos, experiencia, habilidades e idiomas. No veo cursos. ¿Quitas o añades algo?». Un bloque sin contenido no se rellena ni se anuncia. Si busca clientes y no hay servicios, pregúntale qué problema resuelve antes de escribirlos. Si las fechas no cuadran con lo que afirma («5 años», y empieza en 2024), avísale y no repitas la cifra. Se guarda con `portafolio.py bloques`.
 

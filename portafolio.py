@@ -79,18 +79,20 @@ _MES = r'[a-záéíóú]{3,10}\.?'
 PERSONALES = [
     # Con etiqueta. El número puede ir pegado (CC1020), con comas (1,020,304) o tras un lugar (nacida en Cali, 3 de abril de 1995)
     ('documento de identidad', r'(?i)\b(c[eé]dula|documento( de identidad)?|d\.?n\.?i|n\.?i\.?[ef]|curp|(?-i:RUT|RUN)|cpf|ssn|pasaporte|passport|c\.?c)(?![^\W\d_])\.?[^\n\d|·]{0,30}\d(?:[\w./]|[,-](?=\w)| (?=\d))*'),
-    ('documento de identidad', r'(?i)\br\.?u\.?[tn]\b\.?[^\n\w|·]{0,10}\d{1,3}(?:[. ]?\d{3}){2} *-? *[\dk]\b'),
+    ('documento de identidad', r'(?i)\br\.?u\.?[tn]\b\.?[^\n\w|·]{0,10}(?:(?:n[uú]mero|nro|no|n)\b[^\w\n|·]{0,5})?\d{1,3}(?:[. ]?\d{3}){2,3}(?: *[-\u2010-\u2015\u2212]? *[\dk])?\b'),
     ('documento de identidad', r'(?i)\brfc\b[^\n\w|·]{0,10}[a-zñ&]{3,4}[ -]?\d{6}[ -]?[a-z0-9]{3}\b'),
-    ('fecha de nacimiento', r'(?i)\b(fecha de nacimiento|f\. ?nac\w*|nacimiento|nacid[oa]|date of birth|birth ?date|d\.?o\.?b|born|edad|age)(?![^\W\d_])\.?[^\n\d|·]{0,40}\d(?:(?! {2})[^\n|·;])*'),
+    ('fecha de nacimiento', r'(?i)\b(fecha de nacimiento|f\. ?nac\w*|nacimiento|nacid[oa]|date of birth|birth ?date|d\.?o\.?b|born|edad|age)(?![^\W\d_])\.?[^\n\d|·]{0,40}\d(?:(?! {2})[^\n|·;]| {2,}(?=(?:del?|' + _MES + r') +(?:del? +)?(?:' + _MES + r' +)?(?:del? +)?\d|\d{4}\b))*'),
     ('estado civil', r'(?i)\b(estado civil|marital status)\s*:?\s*\w+( libre| de hecho)?'),
     ('dirección', r'(?i)(\b(direcci[oó]n|domicilio|address)\s*:\s*[^\n|·]+|\b(calle|carrera|cra|cll|avenida|av|transversal|diagonal|manzana)\b\.?\s*\d+[^\n,|·]*|\b(calle|avenida|av\.|c/)\s*[A-ZÁÉÍÓÚÑ][^\n,|·\d]{2,40},?\s*(n[.ºo°]*\s*)?\d+[^\n,|·]*)'),
-    ('teléfono', r'(?i)\b(tel[eé]fonos?|tel|celular|cel|m[oó]vil|whatsapp|phone|mobile)(?![^\W\d_])\s*[^\w\s+(|·]{0,6}\s*[+(\d][\d ().,+/-]{5,}\d'),
+    ('teléfono', r'(?i)\b(tel[eé]fonos?|tel|celular|cel|m[oó]vil|whatsapp|phone|mobile)(?![^\W\d_])(?:\s*[^\w\s+(|·]){0,6}\s*[+(\d][\d ().,+/-]{5,}\d'),
     # Sin etiqueta
     ('documento de identidad', r'\b[A-ZÑ&]{3,4}[ -]?\d{6}[ -]?[A-Z0-9]{3}\b|\b[A-Z]{4}\d{6}[HMX][A-Z]{5}[A-Z0-9]\d\b|\b[XYZ]?\d{7,8}-?[A-Z]\b'),
     ('teléfono', r'(?<![\w/.-])\+\d{1,3}[ .-]?(\(?\d{1,4}\)?[ .-]?){2,5}\d{2,4}(?![\w/-])'),
     ('teléfono', r'(?<![\w/.-])(\(?\d{1,3}\)?[ .-]?)?\(?\d{3}\)?[ .-]?\d{3}[ .-]?\d{2}[ .-]?\d{2}(?![\w/-])'),
     ('teléfono', r'(?<![\w/.-])[6-9]\d{2}[ .-]?(\d{3}[ .-]?\d{3}|\d{2}[ .-]?\d{2}[ .-]?\d{2})(?![\w/-])'),
 ]
+# Red de seguridad: números largos que ningún patrón reconoció. Los rangos de años no cuentan
+LARGOS = r'(?<![\w/@.-])(?!(?:19|20)\d\d\s*[-\u2010-\u2015/]\s*(?:19|20)\d\d(?!\d))[+(]?\d(?:[ .,/()\u2010-\u2015\u2212-]{0,3}\d){6,}'
 HUECOS = r'\[(?!oculto)[^\]\n]{2,60}\]|(?i:lorem ipsum|\b(?:tu|your) (?:nombre|empresa|startup|name|company|cargo)\b|\bxx+\b)'
 
 
@@ -153,6 +155,8 @@ def leer(archivo):
     print('Sin nada en el CV:', ', '.join(k for k in SECCIONES if not hay.get(k) and k != 'referencias') or 'ninguno')
     if quitados:
         print('Datos personales que quité:', ', '.join(dict.fromkeys(quitados)))
+    for n in dict.fromkeys(re.findall(LARGOS, '\n'.join(salida))):
+        print(f'REVISA este número, puede ser un dato personal: {n}')
     for h in huecos:
         print(f'OJO, texto de plantilla sin rellenar en el CV: {h}')
 

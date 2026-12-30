@@ -48,18 +48,37 @@ Es opcional y te pregunta antes. Cada proyecto puede contar **qué decidiste, qu
 
 ## Diseños
 
-| Plantilla | Para qué |
-|---|---|
-| `hilo` | Una línea recorre tu trayectoria; se divide entre tú y la IA, y se une al comprobar |
-| `galeria` | Se recorre de lado, con un cartel gigante por proyecto |
-| `plano` | Cada proyecto se despieza en sus tecnologías, con notas a mano |
-| `ficha` | Buscar empleo: experiencia primero y una luz que sigue el cursor |
-| `servicios` | Buscar clientes: qué resuelves y cómo contactarte |
-| `casos` | Contar pocos proyectos a fondo |
-| `taller` | Publicar herramientas o skills |
-| `una-hoja` | Solo texto, en una columna |
+Hay ocho plantillas. Vera Solís, la persona de las imágenes, es ficticia.
 
-Se combinan con seis estilos: `minimalismo`, `editorial`, `suizo`, `organico`, `dark-tech` y `neobrutalismo`. Cambias de diseño sin reescribir nada.
+### Las tres originales
+
+**`hilo`**: una línea recorre tu trayectoria. Se divide entre lo que decidiste tú y lo que hizo la IA, y se une al comprobar.
+
+![Plantilla hilo: una línea se divide en «Decidí» y «Delegué en la IA» y se une en «Comprobé»](docs/img/hilo.webp)
+
+**`galeria`**: se recorre de lado, con un cartel gigante por proyecto.
+
+![Plantilla galería: un cartel amarillo y naranja con el nombre del proyecto en letras enormes](docs/img/galeria.webp)
+
+**`plano`**: cada proyecto se despieza en sus tecnologías, con notas a mano.
+
+![Plantilla plano: las tecnologías de un proyecto en capas, con notas rojas escritas a mano](docs/img/plano.webp)
+
+### Las cinco sobrias
+
+![Las plantillas ficha, servicios, casos, taller y una hoja, cada una con un estilo distinto](docs/img/sobrias.webp)
+
+| Plantilla | Para qué | En la imagen |
+|---|---|---|
+| `ficha` | Buscar empleo: experiencia primero y una luz que sigue el cursor | Arriba, izquierda (`dark-tech`) |
+| `servicios` | Buscar clientes: qué resuelves y cómo contactarte | Arriba, centro (`organico`) |
+| `casos` | Contar pocos proyectos a fondo | Arriba, derecha (`editorial`) |
+| `taller` | Publicar herramientas o skills | Abajo, izquierda (`neobrutalismo`) |
+| `una-hoja` | Solo texto, en una columna | Abajo, derecha (`minimalismo`) |
+
+### Estilos
+
+Cualquier plantilla se combina con seis estilos: `minimalismo`, `editorial`, `suizo`, `organico`, `dark-tech` y `neobrutalismo`. Cambias de diseño sin reescribir nada.
 
 ## Usarla desde la terminal
 
